@@ -1,7 +1,9 @@
 
-import { Component, OnInit, signal, computed } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { Subscription, filter } from 'rxjs';
 
 import {
   AdminService,
@@ -22,14 +24,14 @@ import { AuthService } from './services/auth.service';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink],
   templateUrl: './app.html',
   styleUrl: './app.scss',
     host: {
     '[class.dark-theme]': 'isDarkMode()'
   }
 })
-export class App implements OnInit {
+export class App implements OnInit, OnDestroy {
 
   // AUTHENTICATION
   loginEmail = '';
@@ -47,6 +49,8 @@ export class App implements OnInit {
 
   // APPLICATION NAVIGATION
   activeView = signal<'dashboard' | 'tasks' | 'admin'>('dashboard');
+  isAdminLoginRoute = signal(false);
+  private routerSub?: Subscription;
 
   // TASK DATA AND UI STATE
   tasks = signal<Task[]>([]);
@@ -158,13 +162,37 @@ export class App implements OnInit {
   constructor(
     public authService: AuthService,
     private taskService: TaskService,
-    private adminService: AdminService
+    private adminService: AdminService,
+    private router: Router
   ) { }
+
+  private isAdminLoginUrl(url: string): boolean {
+    return url.split('?')[0].split('#')[0] === '/admin/login';
+  }
 
   // INITIALIZE APPLICATION
   ngOnInit(): void {
     const savedTheme = localStorage.getItem('theme');
     this.isDarkMode.set(savedTheme === 'dark');
+
+    this.isAdminLoginRoute.set(this.isAdminLoginUrl(this.router.url));
+    this.routerSub = this.router.events
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .subscribe(event => {
+        const isAdminLogin = this.isAdminLoginUrl(event.urlAfterRedirects);
+        this.isAdminLoginRoute.set(isAdminLogin);
+
+        const user = this.authService.currentUser();
+        if (!isAdminLogin && user) {
+          const navState = (this.router.lastSuccessfulNavigation?.extras?.state ?? history.state) as { openAdmin?: boolean } | null;
+          if (navState?.openAdmin && user.role === 'admin') {
+            this.switchView('admin');
+            this.loadTasks();
+          } else if (this.tasks().length === 0 && !this.isLoading()) {
+            this.loadTasks();
+          }
+        }
+      });
 
     if (!this.authService.getToken()) {
       this.isCheckingSession.set(false);
@@ -172,15 +200,27 @@ export class App implements OnInit {
     }
 
     this.authService.getCurrentUser().subscribe({
-      next: () => {
+      next: response => {
         this.isCheckingSession.set(false);
-        this.loadTasks();
+        if (this.isAdminLoginRoute() && response.user.role === 'admin') {
+          this.switchView('admin');
+          this.loadTasks();
+          this.router.navigate(['/']);
+          return;
+        }
+        if (!this.isAdminLoginRoute()) {
+          this.loadTasks();
+        }
       },
       error: () => {
         this.authService.logout();
         this.isCheckingSession.set(false);
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    this.routerSub?.unsubscribe();
   }
   toggleTheme(): void {
     const nextMode = !this.isDarkMode();
@@ -277,6 +317,7 @@ export class App implements OnInit {
 
   // LOGOUT
   logout(): void {
+    const wasAdminView = this.activeView() === 'admin';
     this.authService.logout();
 
     this.tasks.set([]);
@@ -300,6 +341,10 @@ export class App implements OnInit {
     this.confirmPassword = '';
 
     this.authMode.set('login');
+
+    if (wasAdminView) {
+      this.router.navigate(['/admin/login']);
+    }
   }
 
   // CREATE EMPTY TASK

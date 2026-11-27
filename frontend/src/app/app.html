@@ -3,8 +3,11 @@
   <p>Getting things ready...</p>
 </div>
 
+<!-- ROUTED PAGES (E.G. SEPARATE ADMIN LOGIN) -->
+<router-outlet *ngIf="!isCheckingSession()"></router-outlet>
+
 <!-- LOGIN / REGISTRATION PAGE -->
-<section class="login-page" *ngIf="!isCheckingSession() && !authService.currentUser()">
+<section class="login-page" *ngIf="!isCheckingSession() && !isAdminLoginRoute() && !authService.currentUser()">
 
   <div class="login-card">
     <div class="auth-brand-mark">TF</div>
@@ -49,6 +52,11 @@
         <button type="button" (click)="switchAuthMode('register')">
           Create an account
         </button>
+      </p>
+
+      <p class="auth-switch auth-admin-switch">
+        Administrator?
+        <a routerLink="/admin/login">Sign in on Admin Portal</a>
       </p>
     </ng-container>
 
@@ -117,7 +125,7 @@
 </section>
 
 <!-- MAIN APPLICATION -->
-<div class="app-wrapper" *ngIf="!isCheckingSession() && authService.currentUser()">
+<div class="app-wrapper" *ngIf="!isCheckingSession() && !isAdminLoginRoute() && authService.currentUser()">
 
   <!-- NAVIGATION -->
   <header class="navbar">

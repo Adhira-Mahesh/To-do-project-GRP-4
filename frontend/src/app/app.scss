@@ -898,6 +898,21 @@ main {
   text-decoration: underline;
 }
 
+.auth-admin-switch {
+  margin-top: 10px;
+}
+
+.auth-admin-switch a {
+  color: #4f46e5;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.auth-admin-switch a:hover {
+  color: #3730a3;
+  text-decoration: underline;
+}
+
 .auth-footer {
   padding-top: 19px;
   margin-top: 27px;
@@ -1701,6 +1716,16 @@ main {
 .auth-heading p,
 .auth-switch {
   color: var(--text-muted);
+}
+
+.auth-switch button,
+.auth-admin-switch a {
+  color: #4f46e5;
+}
+
+:host(.dark-theme) .auth-switch button,
+:host(.dark-theme) .auth-admin-switch a {
+  color: #a5b4fc;
 }
 
 /* Theme transition */
