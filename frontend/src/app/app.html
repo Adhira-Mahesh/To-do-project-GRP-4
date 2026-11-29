@@ -13,7 +13,7 @@
     <!-- LOGIN FORM -->
     <ng-container *ngIf="authMode() === 'login'; else registerForm">
       <div class="auth-heading">
-        <h1>Welcome back!</h1>
+        <h1>{{ isAdminLogin() ? 'Admin Login' : 'Welcome back!' }}</h1>
         <p>Sign in to pick up where you left off.</p>
       </div>
 
@@ -39,10 +39,22 @@
         </button>
       </form>
 
-      <p class="auth-switch">
+      <p class="auth-switch" *ngIf="!isAdminLogin()">
         New to TaskFlow?
         <button type="button" (click)="switchAuthMode('register')">
           Create an account
+        </button>
+      </p>
+
+      <p class="auth-switch" *ngIf="isAdminLogin()">
+        <button type="button" (click)="switchLoginType(false)">
+          Back to User Login
+        </button>
+      </p>
+
+      <p class="auth-switch" *ngIf="!isAdminLogin()">
+        <button type="button" (click)="switchLoginType(true)">
+          Admin Login
         </button>
       </p>
     </ng-container>
@@ -157,7 +169,7 @@
     </button>
 
     <strong>You have {{ notice.total }} pending tasks</strong>
-<p>Here are your tasks that are still incomplete:</p>
+    <p>Here are your tasks that are still incomplete:</p>
 
     <ul>
       <li *ngFor="let title of notice.titles">{{ title }}</li>
@@ -287,7 +299,7 @@
 
             <p *ngIf="task.description">{{ task.description }}</p>
 
-            
+
 
             <div class="task-meta">
               <span class="badge badge-priority-{{ task.priority }}">

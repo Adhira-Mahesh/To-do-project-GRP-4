@@ -51,6 +51,7 @@ export class App implements OnInit {
   loginPassword = '';
 
   authMode = signal<'login' | 'register'>('login');
+  isAdminLogin = signal(false);
   registerName = '';
   registerEmail = '';
   registerPassword = '';
@@ -235,34 +236,61 @@ export class App implements OnInit {
   }
 
   // LOGIN
-  login(): void {
-    if (!this.loginEmail.trim() || !this.loginPassword) {
-      this.authError.set('Please enter your email and password.');
-      return;
-    }
+  // LOGIN
+login(): void {
+  if (!this.loginEmail.trim() || !this.loginPassword) {
+    this.authError.set('Please enter your email and password.');
+    return;
+  }
 
-    this.authError.set('');
-    this.isAuthenticating.set(true);
+  this.authError.set('');
+  this.isAuthenticating.set(true);
 
-    this.authService.login(
-      this.loginEmail.trim(),
-      this.loginPassword
-    ).subscribe({
-      next: () => {
-        this.isAuthenticating.set(false);
-        this.loginPassword = '';
+  this.authService.login(
+    this.loginEmail.trim(),
+    this.loginPassword
+  ).subscribe({
+    next: response => {
+      this.isAuthenticating.set(false);
+      this.loginPassword = '';
+
+      const expectedRole = this.isAdminLogin() ? 'admin' : 'user';
+
+      if (response.user.role !== expectedRole) {
+        this.authService.logout();
+        this.authError.set(
+          this.isAdminLogin()
+            ? 'Access denied. Admin account required.'
+            : 'Please use Admin Login for an administrator account.'
+        );
+        return;
+      }
+
+      if (expectedRole === 'admin') {
+        this.activeView.set('admin');
+        this.loadAdminDashboard();
+      } else {
         this.activeView.set('dashboard');
         this.loadTasks();
         this.checkDueTasks();
-      },
-      error: error => {
-        this.isAuthenticating.set(false);
-        this.authError.set(
-          error.error?.message || 'Login failed. Please try again.'
-        );
       }
-    });
-  }
+    },
+    error: error => {
+      this.isAuthenticating.set(false);
+      this.authError.set(
+        error.error?.message || 'Login failed. Please try again.'
+      );
+    }
+  });
+}
+
+// SWITCH BETWEEN USER AND ADMIN LOGIN
+switchLoginType(isAdmin: boolean): void {
+  this.isAdminLogin.set(isAdmin);
+  this.authMode.set('login');
+  this.authError.set('');
+  this.loginPassword = '';
+}
 
   // DUE TASK NOTIFICATION
   private checkDueTasks(): void {
@@ -380,7 +408,7 @@ export class App implements OnInit {
   // LOGOUT
   logout(): void {
     this.authService.logout();
-
+    this.isAdminLogin.set(false);
     this.tasks.set([]);
     this.activeView.set('dashboard');
     this.dueOnlyFilter.set(false);
