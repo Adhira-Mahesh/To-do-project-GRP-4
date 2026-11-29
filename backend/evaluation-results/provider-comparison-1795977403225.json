@@ -1,0 +1,613 @@
+{
+  "evaluationDate": "2026-11-29T18:34:42.798Z",
+  "configuration": {
+    "geminiModel": "gemini-3.5-flash-lite",
+    "groqModel": "openai/gpt-oss-20b",
+    "temperature": 0.3,
+    "testCaseCount": 5,
+    "prompt": "Shared TaskFlow task breakdown prompt",
+    "validation": "Shared validateBreakdown function"
+  },
+  "testCases": [
+    {
+      "id": "TEST-01",
+      "category": "Simple personal task",
+      "task": {
+        "title": "Organize my study desk",
+        "description": "I want to clean and organize my study desk so I can study comfortably."
+      },
+      "userPreferences": {
+        "experienceLevel": "beginner"
+      },
+      "taskContext": {}
+    },
+    {
+      "id": "TEST-02",
+      "category": "Multi-step practical task",
+      "task": {
+        "title": "Prepare for a weekend trip",
+        "description": "Plan and prepare for a two-day weekend trip. Include travel arrangements, packing, accommodation confirmation and a basic budget."
+      },
+      "userPreferences": {
+        "experienceLevel": "beginner"
+      },
+      "taskContext": {}
+    },
+    {
+      "id": "TEST-03",
+      "category": "Learning task",
+      "task": {
+        "title": "Learn JavaScript fundamentals",
+        "description": "Create a learning plan to understand JavaScript variables, data types, functions, arrays, objects, conditions and loops. Include practice activities."
+      },
+      "userPreferences": {
+        "experienceLevel": "beginner",
+        "learningStyle": "hands-on"
+      },
+      "taskContext": {}
+    },
+    {
+      "id": "TEST-04",
+      "category": "Software development task",
+      "task": {
+        "title": "Implement user authentication",
+        "description": "Implement user registration and login for a web application. Include input validation, password hashing, authentication, error handling and testing."
+      },
+      "userPreferences": {
+        "experienceLevel": "intermediate"
+      },
+      "taskContext": {
+        "projectType": "Full-stack web application",
+        "backend": "Node.js",
+        "database": "PostgreSQL"
+      }
+    },
+    {
+      "id": "TEST-05",
+      "category": "Project planning task",
+      "task": {
+        "title": "Build a team To-Do application",
+        "description": "Plan the development of a team To-Do application with task creation, editing, deletion, status tracking, due dates and user authentication. Divide the work into practical implementation steps."
+      },
+      "userPreferences": {
+        "experienceLevel": "intermediate",
+        "learningStyle": "theory and hands-on"
+      },
+      "taskContext": {
+        "projectType": "Full-stack team project",
+        "frontend": "Angular",
+        "backend": "Node.js",
+        "database": "PostgreSQL"
+      }
+    }
+  ],
+  "providers": {
+    "gemini": {
+      "provider": "gemini",
+      "totalTests": 5,
+      "successfulTests": 5,
+      "failedTests": 0,
+      "averageResponseTimeMs": 4581.4,
+      "results": [
+        {
+          "testId": "TEST-01",
+          "category": "Simple personal task",
+          "success": true,
+          "responseTimeMs": 2553.41,
+          "status": "READY",
+          "subtaskCount": 3,
+          "output": {
+            "status": "READY",
+            "message": "Task breakdown generated successfully for organizing a study desk.",
+            "clarificationQuestion": null,
+            "taskCategory": "household and personal organization",
+            "expectedOutcome": "A clean, clutter-free, and ergonomically arranged study desk that promotes focus and comfort.",
+            "complexity": "simple",
+            "subtasks": [
+              {
+                "title": "Clear off the entire desk",
+                "description": "Remove all items from the desk surface completely, placing them temporarily on the floor or a nearby bed so you start with a completely blank slate.",
+                "completionCriteria": "The desk surface is entirely empty and wiped clean of dust or debris.",
+                "estimatedMinutes": 10,
+                "resources": []
+              },
+              {
+                "title": "Sort and purge items",
+                "description": "Go through all the items removed from the desk. Throw away trash, recycle old papers, and put items that belong elsewhere in their proper rooms.",
+                "completionCriteria": "Only items necessary or useful for studying remain in your pile for the desk.",
+                "estimatedMinutes": 15,
+                "resources": []
+              },
+              {
+                "title": "Arrange essential study tools",
+                "description": "Place your computer, lamp, notebooks, and writing utensils back onto the desk in an ergonomic and organized arrangement, ensuring frequently used items are within easy reach.",
+                "completionCriteria": "All necessary study supplies are neatly arranged on the desk with comfortable clearance for studying.",
+                "estimatedMinutes": 15,
+                "resources": []
+              }
+            ]
+          }
+        },
+        {
+          "testId": "TEST-02",
+          "category": "Multi-step practical task",
+          "success": true,
+          "responseTimeMs": 9924.73,
+          "status": "READY",
+          "subtaskCount": 3,
+          "output": {
+            "status": "READY",
+            "message": "The task breakdown for preparing a weekend trip has been successfully generated.",
+            "clarificationQuestion": null,
+            "taskCategory": "Planning",
+            "expectedOutcome": "A fully planned and prepared two-day weekend trip including confirmed accommodation, travel arrangements, a packed bag, and a basic budget.",
+            "complexity": "moderate",
+            "subtasks": [
+              {
+                "title": "Set Destination and Basic Budget",
+                "description": "Choose the weekend trip destination and create a simple budget covering transportation, accommodation, food, and activities.",
+                "completionCriteria": "A destination is chosen and a written budget with estimated total expenses is completed.",
+                "estimatedMinutes": 30,
+                "resources": []
+              },
+              {
+                "title": "Book Travel and Accommodation",
+                "description": "Reserve transportation (such as train, bus, or rental car) and secure a place to stay for the two-day trip.",
+                "completionCriteria": "Booking confirmations and receipts for both travel and accommodation are received and saved.",
+                "estimatedMinutes": 45,
+                "resources": []
+              },
+              {
+                "title": "Create Packing List and Pack",
+                "description": "List essential clothing, toiletries, chargers, and documents needed for a two-day trip, then gather and pack them.",
+                "completionCriteria": "All items on the packing list are placed inside the luggage and checked off.",
+                "estimatedMinutes": 45,
+                "resources": []
+              }
+            ]
+          }
+        },
+        {
+          "testId": "TEST-03",
+          "category": "Learning task",
+          "success": true,
+          "responseTimeMs": 5946.32,
+          "status": "READY",
+          "subtaskCount": 4,
+          "output": {
+            "status": "READY",
+            "message": "Successfully generated a hands-on learning plan for JavaScript fundamentals tailored for a beginner.",
+            "clarificationQuestion": null,
+            "taskCategory": "Education & Learning",
+            "expectedOutcome": "A foundational understanding of core JavaScript concepts demonstrated through small practical code exercises covering variables, data types, functions, arrays, objects, conditions, and loops.",
+            "complexity": "moderate",
+            "subtasks": [
+              {
+                "title": "Master Variables and Data Types",
+                "description": "Learn the basics of declaring variables using let, const, and var, and explore primitive data types including strings, numbers, booleans, null, and undefined. Write a script that declares various types and logs them to the console.",
+                "completionCriteria": "A JavaScript file exists with working examples of different variable declarations and primitive data types, running successfully without syntax errors.",
+                "estimatedMinutes": 45,
+                "resources": []
+              },
+              {
+                "title": "Practice Conditions and Loops",
+                "description": "Learn how to control program flow using if-else statements, switch statements, and loops like for and while. Write code that evaluates conditions and iterates over a sequence of numbers.",
+                "completionCriteria": "Code written that successfully uses conditional statements to branch logic and a loop to perform a repetitive operation with observable console outputs.",
+                "estimatedMinutes": 60,
+                "resources": []
+              },
+              {
+                "title": "Build Functions",
+                "description": "Learn how to define and invoke functions, pass parameters, and return values using both standard function declarations and arrow functions.",
+                "completionCriteria": "Create at least three reusable functions that take inputs, perform operations, and return expected calculated outputs, tested via the console.",
+                "estimatedMinutes": 60,
+                "resources": []
+              },
+              {
+                "title": "Explore Arrays and Objects",
+                "description": "Learn how to store collections of data using arrays and structured data using objects. Practice adding, updating, and retrieving items using common array methods (like push, pop, map) and object property access.",
+                "completionCriteria": "A script containing an array of objects representing a simple list (like items in a shopping cart), with code that iterates through them and accesses specific properties.",
+                "estimatedMinutes": 75,
+                "resources": []
+              }
+            ]
+          }
+        },
+        {
+          "testId": "TEST-04",
+          "category": "Software development task",
+          "success": true,
+          "responseTimeMs": 2239.64,
+          "status": "READY",
+          "subtaskCount": 5,
+          "output": {
+            "status": "READY",
+            "message": "The user authentication feature has been successfully broken down into practical subtasks based on the Node.js and PostgreSQL stack.",
+            "clarificationQuestion": null,
+            "taskCategory": "Software Development",
+            "expectedOutcome": "A fully functional and tested user registration and login system implemented in the Node.js backend with PostgreSQL, featuring input validation, password hashing, and error handling.",
+            "complexity": "moderate",
+            "subtasks": [
+              {
+                "title": "Create Database Schema",
+                "description": "Design and create the users table in PostgreSQL with necessary fields such as id, email, password_hash, and timestamps.",
+                "completionCriteria": "The users table exists in the PostgreSQL database and can successfully store user records.",
+                "estimatedMinutes": 30,
+                "resources": []
+              },
+              {
+                "title": "Implement User Registration",
+                "description": "Build the registration endpoint in Node.js with input validation, secure password hashing, and database insertion for new users.",
+                "completionCriteria": "A POST request to the registration route successfully validates input, hashes the password, saves the user to PostgreSQL, and returns a success response.",
+                "estimatedMinutes": 60,
+                "resources": []
+              },
+              {
+                "title": "Implement User Login and Authentication",
+                "description": "Build the login endpoint that verifies user credentials against the database, checks the hashed password, and issues an authentication session or token.",
+                "completionCriteria": "A POST request to the login route with valid credentials authenticates the user and returns an appropriate session or token, while invalid credentials return an error.",
+                "estimatedMinutes": 60,
+                "resources": []
+              },
+              {
+                "title": "Add Error Handling and Input Validation",
+                "description": "Ensure robust error handling for edge cases such as duplicate email registrations, missing fields, and incorrect login attempts across both endpoints.",
+                "completionCriteria": "All validation and server errors return clear, standardized error messages with appropriate HTTP status codes.",
+                "estimatedMinutes": 45,
+                "resources": []
+              },
+              {
+                "title": "Test Authentication Endpoints",
+                "description": "Write and execute tests for both registration and login flows to verify successful paths, validation failures, and authentication errors.",
+                "completionCriteria": "Automated or manual tests cover registration, login success, invalid passwords, and duplicate user scenarios, all passing successfully.",
+                "estimatedMinutes": 45,
+                "resources": []
+              }
+            ]
+          }
+        },
+        {
+          "testId": "TEST-05",
+          "category": "Project planning task",
+          "success": true,
+          "responseTimeMs": 2242.9,
+          "status": "READY",
+          "subtaskCount": 5,
+          "output": {
+            "status": "READY",
+            "message": "Task breakdown generated successfully for the team To-Do application.",
+            "clarificationQuestion": null,
+            "taskCategory": "Software Development",
+            "expectedOutcome": "A fully planned and implemented full-stack team To-Do application using Angular, Node.js, and PostgreSQL with core features like user authentication, task CRUD operations, status tracking, and due dates.",
+            "complexity": "complex",
+            "subtasks": [
+              {
+                "title": "Database Schema Design and Setup",
+                "description": "Design and create the PostgreSQL database schema for users and tasks, establishing necessary relations such as task ownership and assignment for the team application.",
+                "completionCriteria": "Tables for users and tasks are successfully created in PostgreSQL with proper foreign key constraints and indexes.",
+                "estimatedMinutes": 60,
+                "resources": []
+              },
+              {
+                "title": "Backend API and Authentication Implementation",
+                "description": "Build the Node.js backend endpoints for user registration, login, and CRUD operations for tasks, incorporating secure password hashing and token-based authentication.",
+                "completionCriteria": "Authentication and task management endpoints are fully functional and testable via an API client.",
+                "estimatedMinutes": 180,
+                "resources": []
+              },
+              {
+                "title": "Angular Frontend Setup and Services",
+                "description": "Initialize the Angular application structure, configure routing, and create HTTP services to connect the frontend with the Node.js backend authentication and task APIs.",
+                "completionCriteria": "Angular application successfully communicates with the backend for user login and token management.",
+                "estimatedMinutes": 120,
+                "resources": []
+              },
+              {
+                "title": "Task Management UI and Status Tracking",
+                "description": "Build Angular components for viewing, creating, editing, deleting, and filtering tasks by status and due dates, reflecting a team-oriented workspace.",
+                "completionCriteria": "Users can successfully perform all task CRUD operations and filter by status through the Angular user interface.",
+                "estimatedMinutes": 180,
+                "resources": []
+              },
+              {
+                "title": "End-to-End Testing and Integration",
+                "description": "Perform comprehensive testing of the full-stack application from authentication flow to task completion status updates to ensure smooth team collaboration functionality.",
+                "completionCriteria": "All core user workflows operate correctly from end to end without critical bugs.",
+                "estimatedMinutes": 90,
+                "resources": []
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "groq": {
+      "provider": "groq",
+      "totalTests": 5,
+      "successfulTests": 5,
+      "failedTests": 0,
+      "averageResponseTimeMs": 19502.03,
+      "results": [
+        {
+          "testId": "TEST-01",
+          "category": "Simple personal task",
+          "success": true,
+          "responseTimeMs": 1656.33,
+          "status": "READY",
+          "subtaskCount": 4,
+          "output": {
+            "status": "READY",
+            "message": "Task breakdown ready.",
+            "clarificationQuestion": null,
+            "taskCategory": "Household",
+            "expectedOutcome": "A clean and organized study desk that promotes comfortable studying.",
+            "complexity": "moderate",
+            "subtasks": [
+              {
+                "title": "Gather cleaning supplies",
+                "description": "Collect a trash bag, microfiber cloth, paper towels, and a mild cleaning solution.",
+                "completionCriteria": "All cleaning supplies are gathered and ready for use.",
+                "estimatedMinutes": 10,
+                "resources": []
+              },
+              {
+                "title": "Clear desk surface",
+                "description": "Remove all items from the desk and place them in a temporary box or bag for sorting.",
+                "completionCriteria": "Desk surface is completely empty.",
+                "estimatedMinutes": 15,
+                "resources": []
+              },
+              {
+                "title": "Clean desk surface",
+                "description": "Wipe the desk with the microfiber cloth and cleaning solution, then dry with paper towels to remove dust and smudges.",
+                "completionCriteria": "Desk surface is visibly clean and free of dust.",
+                "estimatedMinutes": 10,
+                "resources": []
+              },
+              {
+                "title": "Organize items",
+                "description": "Sort items into categories (stationery, electronics, documents) and place them in designated organizers or drawers.",
+                "completionCriteria": "All items are placed in their appropriate spots, and the desk looks organized.",
+                "estimatedMinutes": 20,
+                "resources": []
+              }
+            ]
+          }
+        },
+        {
+          "testId": "TEST-02",
+          "category": "Multi-step practical task",
+          "success": true,
+          "responseTimeMs": 15877.88,
+          "status": "READY",
+          "subtaskCount": 6,
+          "output": {
+            "status": "READY",
+            "message": "Task breakdown ready.",
+            "clarificationQuestion": null,
+            "taskCategory": "Planning",
+            "expectedOutcome": "All travel arrangements confirmed, packing list prepared, and budget established for the weekend trip.",
+            "complexity": "moderate",
+            "subtasks": [
+              {
+                "title": "Define trip details",
+                "description": "Decide destination, travel dates, and duration.",
+                "completionCriteria": "Destination, departure and return dates recorded.",
+                "estimatedMinutes": 15,
+                "resources": []
+              },
+              {
+                "title": "Book transportation",
+                "description": "Search and book flights, trains, or car rental for the chosen dates.",
+                "completionCriteria": "Ticket or reservation confirmation received.",
+                "estimatedMinutes": 30,
+                "resources": []
+              },
+              {
+                "title": "Reserve accommodation",
+                "description": "Find and book a suitable hotel or Airbnb for the two nights.",
+                "completionCriteria": "Accommodation confirmation email received.",
+                "estimatedMinutes": 20,
+                "resources": []
+              },
+              {
+                "title": "Create packing list",
+                "description": "List essential items for a two-day trip based on weather and activities.",
+                "completionCriteria": "Packing list completed and printed or saved.",
+                "estimatedMinutes": 10,
+                "resources": []
+              },
+              {
+                "title": "Draft budget",
+                "description": "Estimate costs for transport, accommodation, meals, and activities.",
+                "completionCriteria": "Budget spreadsheet or list finalized.",
+                "estimatedMinutes": 15,
+                "resources": []
+              },
+              {
+                "title": "Confirm all reservations",
+                "description": "Verify all bookings and keep copies.",
+                "completionCriteria": "All confirmations stored and accessible.",
+                "estimatedMinutes": 10,
+                "resources": []
+              }
+            ]
+          }
+        },
+        {
+          "testId": "TEST-03",
+          "category": "Learning task",
+          "success": true,
+          "responseTimeMs": 23669.69,
+          "status": "READY",
+          "subtaskCount": 6,
+          "output": {
+            "status": "READY",
+            "message": "Here is a concise learning plan with hands‑on activities tailored for a beginner.",
+            "clarificationQuestion": null,
+            "taskCategory": "Learning",
+            "expectedOutcome": "A structured learning plan with hands‑on exercises covering JavaScript fundamentals, culminating in a small project demonstrating variables, data types, functions, arrays, objects, conditions, and loops.",
+            "complexity": "moderate",
+            "subtasks": [
+              {
+                "title": "Set up a JavaScript development environment",
+                "description": "Install Node.js and a code editor (e.g., VS Code). Verify installation by running a simple \"Hello, World!\" script.",
+                "completionCriteria": "Node.js and VS Code are installed, and a \"Hello, World!\" script runs without errors.",
+                "estimatedMinutes": 30,
+                "resources": []
+              },
+              {
+                "title": "Learn variables and data types",
+                "description": "Study JavaScript variable declarations (var, let, const) and data types (number, string, boolean, null, undefined, object, symbol). Write small snippets to declare variables and log their types.",
+                "completionCriteria": "Create a script that declares variables of each type and logs their values and typeof results.",
+                "estimatedMinutes": 45,
+                "resources": []
+              },
+              {
+                "title": "Learn functions",
+                "description": "Understand function declarations, expressions, arrow functions, parameters, return values. Write functions that perform simple calculations.",
+                "completionCriteria": "Create a script with at least three functions demonstrating different syntax and call them with test arguments.",
+                "estimatedMinutes": 45,
+                "resources": []
+              },
+              {
+                "title": "Learn arrays and objects",
+                "description": "Explore array creation, indexing, methods, and object literals, property access, and iteration. Manipulate data structures.",
+                "completionCriteria": "Create a script that builds an array of objects, iterates over it, and logs each object's properties.",
+                "estimatedMinutes": 60,
+                "resources": []
+              },
+              {
+                "title": "Learn conditions and loops",
+                "description": "Study if/else, switch, for, while, for...of loops. Apply them to control flow.",
+                "completionCriteria": "Write a script that uses a loop to iterate over an array and uses conditional logic to filter values.",
+                "estimatedMinutes": 45,
+                "resources": []
+              },
+              {
+                "title": "Build a simple calculator",
+                "description": "Apply all concepts to build a command-line calculator that accepts two numbers and an operator, then outputs the result.",
+                "completionCriteria": "The calculator runs, accepts user input via readline, performs operations, and displays correct results.",
+                "estimatedMinutes": 60,
+                "resources": []
+              }
+            ]
+          }
+        },
+        {
+          "testId": "TEST-04",
+          "category": "Software development task",
+          "success": true,
+          "responseTimeMs": 30176.47,
+          "status": "READY",
+          "subtaskCount": 6,
+          "output": {
+            "status": "READY",
+            "message": "Task breakdown ready.",
+            "clarificationQuestion": null,
+            "taskCategory": "Backend Development",
+            "expectedOutcome": "User registration and login endpoints are fully functional with validation, hashing, authentication, error handling, and tests.",
+            "complexity": "moderate",
+            "subtasks": [
+              {
+                "title": "Create users table schema",
+                "description": "Define and create a PostgreSQL table to store user credentials, including id, email, password_hash, created_at, and updated_at. Use a migration script to apply the schema.",
+                "completionCriteria": "Migration script is ready and the users table exists in the database with the specified columns.",
+                "estimatedMinutes": 30,
+                "resources": []
+              },
+              {
+                "title": "Implement input validation middleware",
+                "description": "Add validation for registration and login requests using a validation library (e.g., express-validator). Ensure email format, password strength, and required fields are checked.",
+                "completionCriteria": "Validation middleware correctly rejects invalid input and passes valid requests to the next handler.",
+                "estimatedMinutes": 20,
+                "resources": []
+              },
+              {
+                "title": "Hash passwords before storage",
+                "description": "Integrate bcrypt to hash user passwords during registration. Store only the hash in the database and never the plaintext password.",
+                "completionCriteria": "Passwords are hashed and stored; plaintext passwords are never persisted.",
+                "estimatedMinutes": 15,
+                "resources": []
+              },
+              {
+                "title": "Build authentication endpoints",
+                "description": "Create /register and /login routes. On registration, validate input, hash password, and insert user. On login, verify credentials and issue a JWT token. Use environment variables for secret keys.",
+                "completionCriteria": "Endpoints respond with appropriate status codes, store users, and return a valid JWT on successful login.",
+                "estimatedMinutes": 45,
+                "resources": []
+              },
+              {
+                "title": "Add centralized error handling",
+                "description": "Implement Express error-handling middleware to return consistent JSON error responses for validation failures, authentication errors, and server issues.",
+                "completionCriteria": "All errors produce standardized JSON responses with proper HTTP status codes.",
+                "estimatedMinutes": 15,
+                "resources": []
+              },
+              {
+                "title": "Write unit and integration tests",
+                "description": "Use Jest and Supertest to test registration and login flows, validation, password hashing, and error handling. Ensure coverage of success and failure cases.",
+                "completionCriteria": "All tests pass and cover key scenarios.",
+                "estimatedMinutes": 60,
+                "resources": []
+              }
+            ]
+          }
+        },
+        {
+          "testId": "TEST-05",
+          "category": "Project planning task",
+          "success": true,
+          "responseTimeMs": 26129.77,
+          "status": "READY",
+          "subtaskCount": 5,
+          "output": {
+            "status": "READY",
+            "message": "Task breakdown generated successfully.",
+            "clarificationQuestion": null,
+            "taskCategory": "Software Development",
+            "expectedOutcome": "A fully functional team To-Do application with user authentication, task CRUD, status tracking, and due dates, built using Angular for the frontend, Node.js for the backend, and PostgreSQL for data storage.",
+            "complexity": "moderate",
+            "subtasks": [
+              {
+                "title": "Design Backend API and Database Schema",
+                "description": "Define RESTful endpoints for task CRUD, status updates, due dates, and user authentication. Create PostgreSQL tables for users and tasks, including fields for status and due dates, and set up necessary relationships and indexes.",
+                "completionCriteria": "API specification documented and database schema created in PostgreSQL, ready for implementation.",
+                "estimatedMinutes": 60,
+                "resources": []
+              },
+              {
+                "title": "Implement Backend Logic with Express and JWT",
+                "description": "Set up an Express server, implement authentication routes (register, login) using JWT, and create CRUD routes for tasks. Include validation, error handling, and middleware to protect task routes for authenticated users.",
+                "completionCriteria": "All backend endpoints respond correctly to test requests (e.g., via Postman), JWT authentication works, and data is persisted in PostgreSQL.",
+                "estimatedMinutes": 120,
+                "resources": []
+              },
+              {
+                "title": "Create Angular App Skeleton and Routing",
+                "description": "Generate a new Angular project, configure routing, and create placeholder components for login, registration, task list, and task form. Set up Angular services for API communication and a basic state management strategy.",
+                "completionCriteria": "Angular application compiles, navigation between routes works, and services are wired to the backend endpoints.",
+                "estimatedMinutes": 90,
+                "resources": []
+              },
+              {
+                "title": "Implement Task CRUD, Status, and Due Date UI",
+                "description": "Build forms and lists for creating, editing, and deleting tasks. Add a status dropdown and a date picker for due dates. Connect the UI to the backend services and ensure real‑time updates in the task list.",
+                "completionCriteria": "Users can create a task with title, description, status, and due date; edit and delete tasks; and see changes reflected immediately.",
+                "estimatedMinutes": 120,
+                "resources": []
+              },
+              {
+                "title": "Integrate Authentication and Protect Routes",
+                "description": "Implement login and registration components, store JWT in localStorage, create route guards to restrict access to task features, and handle token expiration. Ensure that only authenticated users can view or modify tasks.",
+                "completionCriteria": "Unauthenticated users are redirected to login, authenticated users can access all task features, and JWT is validated on each protected request.",
+                "estimatedMinutes": 90,
+                "resources": []
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

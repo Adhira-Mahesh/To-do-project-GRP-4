@@ -18,7 +18,7 @@ export async function generateTaskBreakdown({
 
   if (!generate) {
     throw new Error(
-      `Unsupported AI provider: ${selectedProvider}. Use gemini or grok.`
+      `Unsupported AI provider: ${selectedProvider}. Use gemini or groq.`
     );
   }
 

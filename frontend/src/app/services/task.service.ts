@@ -1,9 +1,30 @@
+
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 
 export type TaskStatus = 'pending' | 'completed';
 export type TaskPriority = 'low' | 'medium' | 'high';
+
+export interface TaskResource {
+  title: string;
+  type: string;
+  url: string;
+}
+
+export interface TaskSubtask {
+  id?: string;
+  task_id?: string;
+  title: string;
+  description?: string | null;
+  status: 'pending' | 'completed';
+  position: number;
+  estimated_minutes?: number | null;
+  completion_criteria?: string | null;
+  resources: TaskResource[];
+  created_at?: string;
+  updated_at?: string;
+}
 
 export interface Task {
   id?: string;
@@ -13,6 +34,7 @@ export interface Task {
   status: TaskStatus;
   priority: TaskPriority;
   due_date: string | null;
+  subtasks?: TaskSubtask[];
   created_at?: string;
   updated_at?: string;
   user_name?: string | null;
@@ -36,7 +58,6 @@ export interface DueTaskItem {
   is_overdue: boolean;
 }
 
-// Response of GET /api/tasks/due
 export interface DueTasksResponse {
   success: boolean;
   total: number;
@@ -53,7 +74,6 @@ export class TaskService {
 
   constructor(private http: HttpClient) {}
 
-  // GET tasks from PostgreSQL through the backend
   getTasks(scope?: 'personal'): Observable<Task[]> {
     let params = new HttpParams();
 
@@ -66,26 +86,22 @@ export class TaskService {
       .pipe(map(response => response.data ?? []));
   }
 
-  // GET the logged-in user's due and overdue tasks
   getDueTasks(): Observable<DueTasksResponse> {
     return this.http.get<DueTasksResponse>(`${this.apiUrl}/due`);
   }
 
-  // CREATE a task
   createTask(task: Partial<Task>): Observable<Task> {
     return this.http
       .post<ApiResponse<Task>>(this.apiUrl, task)
       .pipe(map(response => response.data));
   }
 
-  // UPDATE a task
   updateTask(id: string, task: Partial<Task>): Observable<Task> {
     return this.http
       .put<ApiResponse<Task>>(`${this.apiUrl}/${id}`, task)
       .pipe(map(response => response.data));
   }
 
-  // DELETE a task
   deleteTask(id: string): Observable<void> {
     return this.http
       .delete<ApiResponse<null>>(`${this.apiUrl}/${id}`)
