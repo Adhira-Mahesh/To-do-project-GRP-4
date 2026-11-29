@@ -6,6 +6,7 @@ import db from './database/knex.js';
 import taskRoutes from './routes/taskRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import aiRoutes from './routes/aiRoutes.js';
 
 /**
  * Build and configure the Fastify application.
@@ -88,6 +89,8 @@ export async function buildApp(opts = {}) {
 
   // Register Task REST API routes under /api/tasks
   await app.register(taskRoutes, { prefix: '/api/tasks' });
+  // Register AI REST API routes under /api/ai
+await app.register(aiRoutes, { prefix: '/api/ai' });
     // Register Admin REST API routes under /api/admin
   await app.register(adminRoutes, { prefix: '/api/admin' });
 
