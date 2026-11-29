@@ -155,6 +155,55 @@
 
     <div class="navbar-actions">
 
+      <button type="button" class="btn btn-voice" (click)="openVoiceAssistant()">
+        🎤 Voice AI
+      </button>
+
+      <div class="notification-menu">
+        <button type="button" class="btn btn-secondary notification-btn" (click)="toggleNotifications()"
+          aria-label="Reminders and notifications">
+          🔔
+          <span class="notification-count" *ngIf="unreadNotificationCount() > 0">
+            {{ unreadNotificationCount() }}
+          </span>
+        </button>
+
+        <div class="notification-dropdown" *ngIf="isNotificationOpen()">
+          <div class="notification-dropdown-header">
+            <strong>Reminders</strong>
+            <button type="button" class="notification-clear" *ngIf="unreadNotificationCount() > 0"
+              (click)="markAllNotificationsRead()">
+              Mark all read
+            </button>
+          </div>
+
+          <div class="notification-empty" *ngIf="notifications().length === 0 && upcomingReminders().length === 0">
+            No reminders yet.
+          </div>
+
+          <div class="notification-item" *ngFor="let item of notifications()" [class.unread]="!item.is_read">
+            <div>
+              <strong>{{ item.title }}</strong>
+              <p>{{ item.message }}</p>
+            </div>
+            <button type="button" class="notification-read-btn" *ngIf="!item.is_read"
+              (click)="markNotificationRead(item.id)">
+              Read
+            </button>
+          </div>
+
+          <div class="notification-upcoming" *ngIf="upcomingReminders().length > 0">
+            <span class="upcoming-label">Upcoming scheduled reminders</span>
+            <div class="notification-item" *ngFor="let rem of upcomingReminders()">
+              <div>
+                <strong>{{ rem.title }}</strong>
+                <p>Reminder: {{ rem.reminder_at | date:'short' }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <button type="button" class="btn btn-primary" (click)="openCreateModal()">
         + New Task
       </button>
@@ -325,6 +374,14 @@
 
               <span class="task-due-date" *ngIf="task.due_date">
                 Due: {{ task.due_date | date:'mediumDate':'UTC' }}
+              </span>
+
+              <span class="badge badge-voice" *ngIf="task.created_via && task.created_via !== 'manual'">
+                🎤 {{ task.created_via | titlecase }}
+              </span>
+
+              <span class="task-due-date" *ngIf="task.reminder_at">
+                🔔 {{ task.reminder_at | date:'short' }}
               </span>
 
             </div>
@@ -804,6 +861,14 @@
               Due: {{ task.due_date | date:'mediumDate':'UTC' }}
             </span>
 
+            <span class="badge badge-voice" *ngIf="task.created_via && task.created_via !== 'manual'">
+              🎤 {{ task.created_via | titlecase }}
+            </span>
+
+            <span class="task-due-date" *ngIf="task.reminder_at">
+              🔔 {{ task.reminder_at | date:'short' }}
+            </span>
+
           </div>
 
         </div>
@@ -855,6 +920,17 @@
 
           <div class="error-message" *ngIf="errorMessage()">
             {{ errorMessage() }}
+          </div>
+
+          <div class="modal-voice-bar">
+            <button type="button" class="btn btn-sm btn-voice" (click)="speakTaskIntoModal()">
+              {{ isModalVoiceListening() ? '⏹ Listening... Click to Stop' : '🎤 Speak Task to Auto-Fill' }}
+            </button>
+            <span class="modal-voice-hint">Tap microphone to speak title, date, priority & reminder</span>
+          </div>
+
+          <div class="error-message" *ngIf="modalVoiceError()">
+            {{ modalVoiceError() }}
           </div>
 
           <div class="form-group">
@@ -935,13 +1011,38 @@
 
           </div>
 
+          <div class="form-row">
+
+            <div class="form-group">
+
+              <label class="form-label" for="task-due-date">
+                Due Date
+              </label>
+
+              <input id="task-due-date" class="form-input" type="date" name="due_date" [(ngModel)]="taskForm.due_date">
+
+            </div>
+
+            <div class="form-group">
+
+              <label class="form-label" for="task-due-time">
+                Due Time
+              </label>
+
+              <input id="task-due-time" class="form-input" type="time" name="due_time" [(ngModel)]="taskModalDueTime">
+
+            </div>
+
+          </div>
+
           <div class="form-group">
 
-            <label class="form-label" for="task-due-date">
-              Due Date
+            <label class="form-label" for="task-reminder">
+              Reminder (optional)
             </label>
 
-            <input id="task-due-date" class="form-input" type="date" name="due_date" [(ngModel)]="taskForm.due_date">
+            <input id="task-reminder" class="form-input" type="datetime-local" name="reminder_at"
+              [(ngModel)]="taskModalReminder">
 
           </div>
 
@@ -970,5 +1071,13 @@
     </section>
 
   </div>
+
+  <!-- VOICE AI ASSISTANT MODAL -->
+  <app-voice-assistant
+    [isOpen]="isVoiceAssistantOpen()"
+    (closed)="closeVoiceAssistant()"
+    (tasksChanged)="onVoiceTasksChanged()"
+    (applyListFilter)="onApplyVoiceFilter($event)"
+  ></app-voice-assistant>
 
 </div>

@@ -36,6 +36,8 @@ export async function createTask(request, reply) {
     status,
     priority,
     due_date,
+    reminder_at,
+    created_via,
     user_id
   } = request.body;
 
@@ -74,7 +76,9 @@ export async function createTask(request, reply) {
       description: description ?? null,
       status: status || 'pending',
       priority: priority || 'medium',
-      due_date: due_date ?? null
+      due_date: due_date ?? null,
+      reminder_at: reminder_at ?? null,
+      created_via: created_via || 'manual'
     })
     .returning('*');
 
@@ -268,6 +272,15 @@ export async function updateTask(request, reply) {
 
   if (updates.due_date !== undefined) {
     updateData.due_date = updates.due_date;
+  }
+
+  if (updates.reminder_at !== undefined) {
+    updateData.reminder_at = updates.reminder_at;
+    updateData.reminder_sent_at = null;
+  }
+
+  if (updates.created_via !== undefined) {
+    updateData.created_via = updates.created_via;
   }
 
   // Only administrators can reassign a task to another user.

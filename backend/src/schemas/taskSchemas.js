@@ -39,6 +39,17 @@ export const createTaskSchema = {
         format: 'date-time',
         description: 'Optional due date in ISO 8601 format'
       },
+      reminder_at: {
+        type: ['string', 'null'],
+        format: 'date-time',
+        description: 'Optional reminder timestamp in ISO 8601 format'
+      },
+      created_via: {
+        type: 'string',
+        enum: ['manual', 'voice', 'ai'],
+        default: 'manual',
+        description: 'Origin of the task creation'
+      },
       user_id: {
         type: 'string',
         format: 'uuid',
@@ -63,6 +74,9 @@ export const createTaskSchema = {
             status: { type: 'string' },
             priority: { type: 'string' },
             due_date: { type: ['string', 'null'] },
+            reminder_at: { type: ['string', 'null'] },
+            reminder_sent_at: { type: ['string', 'null'] },
+            created_via: { type: 'string' },
             created_at: { type: 'string' },
             updated_at: { type: 'string' }
           }
@@ -133,6 +147,9 @@ export const getTasksSchema = {
               status: { type: 'string' },
               priority: { type: 'string' },
               due_date: { type: ['string', 'null'] },
+              reminder_at: { type: ['string', 'null'] },
+              reminder_sent_at: { type: ['string', 'null'] },
+              created_via: { type: 'string' },
               created_at: { type: 'string' },
               updated_at: { type: 'string' },
               user_name: { type: ['string', 'null'] },
@@ -176,6 +193,9 @@ export const getTaskByIdSchema = {
             status: { type: 'string' },
             priority: { type: 'string' },
             due_date: { type: ['string', 'null'] },
+            reminder_at: { type: ['string', 'null'] },
+            reminder_sent_at: { type: ['string', 'null'] },
+            created_via: { type: 'string' },
             created_at: { type: 'string' },
             updated_at: { type: 'string' },
             user_name: { type: ['string', 'null'] },
@@ -233,6 +253,16 @@ export const updateTaskSchema = {
         format: 'date-time',
         description: 'Due date in ISO 8601 format'
       },
+      reminder_at: {
+        type: ['string', 'null'],
+        format: 'date-time',
+        description: 'Reminder timestamp in ISO 8601 format'
+      },
+      created_via: {
+        type: 'string',
+        enum: ['manual', 'voice', 'ai'],
+        description: 'Origin of the task creation'
+      },
       user_id: {
         type: 'string',
         format: 'uuid',
@@ -257,6 +287,9 @@ export const updateTaskSchema = {
             status: { type: 'string' },
             priority: { type: 'string' },
             due_date: { type: ['string', 'null'] },
+            reminder_at: { type: ['string', 'null'] },
+            reminder_sent_at: { type: ['string', 'null'] },
+            created_via: { type: 'string' },
             created_at: { type: 'string' },
             updated_at: { type: 'string' }
           }

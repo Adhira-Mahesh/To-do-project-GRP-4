@@ -20,11 +20,13 @@ import {
 } from './services/task.service';
 
 import { AuthService } from './services/auth.service';
+import { VoiceService, ReminderNotification } from './services/voice.service';
+import { VoiceAssistantComponent } from './voice-assistant/voice-assistant';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink],
+  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, VoiceAssistantComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
     host: {
@@ -64,6 +66,20 @@ export class App implements OnInit, OnDestroy {
   isLoading = signal(false);
   isSaving = signal(false);
   errorMessage = signal('');
+
+  // VOICE AI & REMINDER NOTIFICATIONS STATE
+  isVoiceAssistantOpen = signal(false);
+  isNotificationOpen = signal(false);
+  notifications = signal<ReminderNotification[]>([]);
+  upcomingReminders = signal<Task[]>([]);
+  unreadNotificationCount = signal(0);
+  isModalVoiceListening = signal(false);
+  modalVoiceError = signal('');
+  taskModalDueTime = '';
+  taskModalReminder = '';
+  taskModalCreatedVia: 'manual' | 'voice' | 'ai' = 'manual';
+  private notificationTimer?: ReturnType<typeof setInterval>;
+  private modalRecognition: any = null;
 
   // ADMIN DASHBOARD STATE
   adminOverview = signal<AdminOverview | null>(null);
@@ -163,6 +179,7 @@ export class App implements OnInit, OnDestroy {
     public authService: AuthService,
     private taskService: TaskService,
     private adminService: AdminService,
+    private voiceService: VoiceService,
     private router: Router
   ) { }
 
@@ -188,11 +205,19 @@ export class App implements OnInit, OnDestroy {
           if (navState?.openAdmin && user.role === 'admin') {
             this.switchView('admin');
             this.loadTasks();
+            this.loadNotifications();
           } else if (this.tasks().length === 0 && !this.isLoading()) {
             this.loadTasks();
+            this.loadNotifications();
           }
         }
       });
+
+    this.notificationTimer = setInterval(() => {
+      if (this.authService.currentUser()) {
+        this.loadNotifications();
+      }
+    }, 30000);
 
     if (!this.authService.getToken()) {
       this.isCheckingSession.set(false);
@@ -202,6 +227,7 @@ export class App implements OnInit, OnDestroy {
     this.authService.getCurrentUser().subscribe({
       next: response => {
         this.isCheckingSession.set(false);
+        this.loadNotifications();
         if (this.isAdminLoginRoute() && response.user.role === 'admin') {
           this.switchView('admin');
           this.loadTasks();
@@ -221,6 +247,10 @@ export class App implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.routerSub?.unsubscribe();
+    if (this.notificationTimer) {
+      clearInterval(this.notificationTimer);
+    }
+    this.modalRecognition?.stop?.();
   }
   toggleTheme(): void {
     const nextMode = !this.isDarkMode();
@@ -246,6 +276,7 @@ export class App implements OnInit, OnDestroy {
         this.loginPassword = '';
         this.activeView.set('dashboard');
         this.loadTasks();
+        this.loadNotifications();
       },
       error: error => {
         this.isAuthenticating.set(false);
@@ -305,6 +336,7 @@ export class App implements OnInit, OnDestroy {
 
         this.activeView.set('dashboard');
         this.loadTasks();
+        this.loadNotifications();
       },
       error: error => {
         this.isAuthenticating.set(false);
@@ -321,6 +353,11 @@ export class App implements OnInit, OnDestroy {
     this.authService.logout();
 
     this.tasks.set([]);
+    this.notifications.set([]);
+    this.upcomingReminders.set([]);
+    this.unreadNotificationCount.set(0);
+    this.isNotificationOpen.set(false);
+    this.isVoiceAssistantOpen.set(false);
     this.activeView.set('dashboard');
 
     this.adminOverview.set(null);
@@ -542,8 +579,12 @@ export class App implements OnInit, OnDestroy {
       status: this.taskForm.status,
       priority: this.taskForm.priority,
       due_date: this.taskForm.due_date
-        ? `${this.taskForm.due_date.slice(0, 10)}T00:00:00.000Z`
+        ? `${this.taskForm.due_date.slice(0, 10)}T${this.taskModalDueTime || '00:00'}:00.000Z`
         : null,
+      reminder_at: this.taskModalReminder
+        ? new Date(this.taskModalReminder).toISOString()
+        : null,
+      created_via: this.taskModalCreatedVia,
       ...(this.authService.currentUser()?.role === 'admin'
         ? { user_id: this.taskForm.user_id || this.authService.currentUser()?.id }
         : {})
@@ -555,6 +596,7 @@ export class App implements OnInit, OnDestroy {
       this.taskService.updateTask(editId, payload).subscribe({
         next: updated => {
           this.loadTasks();
+          this.loadNotifications();
 
           if (this.authService.currentUser()?.role === 'admin') {
             this.loadAdminDashboard();
@@ -574,6 +616,7 @@ export class App implements OnInit, OnDestroy {
       this.taskService.createTask(payload).subscribe({
         next: created => {
           this.loadTasks();
+          this.loadNotifications();
 
           if (this.authService.currentUser()?.role === 'admin') {
             this.loadAdminDashboard();
@@ -602,6 +645,14 @@ export class App implements OnInit, OnDestroy {
         ? task.due_date.slice(0, 10)
         : null
     };
+    this.taskModalDueTime = task.due_date && !task.due_date.includes('T00:00:00')
+      ? task.due_date.slice(11, 16)
+      : '';
+    this.taskModalReminder = task.reminder_at
+      ? this.formatLocalDateTime(task.reminder_at)
+      : '';
+    this.taskModalCreatedVia = task.created_via || 'manual';
+    this.modalVoiceError.set('');
 
     this.errorMessage.set('');
     this.isModalOpen.set(true);
@@ -660,6 +711,8 @@ export class App implements OnInit, OnDestroy {
 
   // CLOSE MODAL
   closeModal(): void {
+    this.modalRecognition?.stop?.();
+    this.isModalVoiceListening.set(false);
     this.isModalOpen.set(false);
     this.resetForm();
   }
@@ -668,6 +721,141 @@ export class App implements OnInit, OnDestroy {
   resetForm(): void {
     this.editingTaskId.set(null);
     this.taskForm = this.createEmptyTask();
+    this.taskModalDueTime = '';
+    this.taskModalReminder = '';
+    this.taskModalCreatedVia = 'manual';
+    this.modalVoiceError.set('');
     this.errorMessage.set('');
+  }
+
+  // VOICE ASSISTANT & REMINDER NOTIFICATIONS
+  openVoiceAssistant(): void {
+    this.isNotificationOpen.set(false);
+    this.isVoiceAssistantOpen.set(true);
+  }
+
+  closeVoiceAssistant(): void {
+    this.isVoiceAssistantOpen.set(false);
+  }
+
+  onVoiceTasksChanged(): void {
+    this.loadTasks();
+    this.loadNotifications();
+    if (this.authService.currentUser()?.role === 'admin') {
+      this.loadAdminDashboard();
+    }
+  }
+
+  onApplyVoiceFilter(filter: {
+    status?: 'all' | TaskStatus;
+    priority?: 'all' | TaskPriority;
+    search?: string;
+  }): void {
+    this.activeView.set('tasks');
+    this.filterStatus.set(filter.status || 'all');
+    this.filterPriority.set(filter.priority || 'all');
+    this.searchQuery.set(filter.search || '');
+  }
+
+  loadNotifications(): void {
+    this.voiceService.getNotifications().subscribe({
+      next: res => {
+        this.notifications.set(res.data || []);
+        this.upcomingReminders.set(res.upcomingReminders || []);
+        this.unreadNotificationCount.set(res.unreadCount || 0);
+      },
+      error: () => {
+        // Ignore background polling errors cleanly
+      }
+    });
+  }
+
+  toggleNotifications(): void {
+    const next = !this.isNotificationOpen();
+    this.isNotificationOpen.set(next);
+    if (next) {
+      this.loadNotifications();
+    }
+  }
+
+  markNotificationRead(id: string): void {
+    this.voiceService.markNotificationRead(id).subscribe({
+      next: () => this.loadNotifications()
+    });
+  }
+
+  markAllNotificationsRead(): void {
+    this.voiceService.markAllNotificationsRead().subscribe({
+      next: () => this.loadNotifications()
+    });
+  }
+
+  speakTaskIntoModal(): void {
+    if (this.isModalVoiceListening()) {
+      this.modalRecognition?.stop?.();
+      this.isModalVoiceListening.set(false);
+      return;
+    }
+
+    const RecognitionCtor =
+      typeof window !== 'undefined' &&
+      ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+
+    if (!RecognitionCtor) {
+      this.modalVoiceError.set(
+        'Browser live speech is unavailable here. Use the "Voice AI" button in the top bar instead.'
+      );
+      return;
+    }
+
+    this.modalVoiceError.set('');
+    const recognition = new RecognitionCtor();
+    recognition.lang = 'en-IN';
+    recognition.interimResults = false;
+    recognition.continuous = false;
+
+    let captured = '';
+    recognition.onresult = (event: any) => {
+      captured = event.results?.[0]?.[0]?.transcript || '';
+    };
+
+    recognition.onerror = (event: any) => {
+      this.isModalVoiceListening.set(false);
+      this.modalVoiceError.set(`Microphone error: ${event.error}`);
+    };
+
+    recognition.onend = () => {
+      this.isModalVoiceListening.set(false);
+      if (!captured.trim()) return;
+
+      this.voiceService.interpretCommand(captured.trim(), 'en').subscribe({
+        next: result => {
+          if (result.task.title) this.taskForm.title = result.task.title;
+          if (result.task.description) this.taskForm.description = result.task.description;
+          if (result.task.priority) this.taskForm.priority = result.task.priority;
+          if (result.task.status) this.taskForm.status = result.task.status;
+          if (result.task.dueDate) this.taskForm.due_date = result.task.dueDate;
+          if (result.task.dueTime) this.taskModalDueTime = result.task.dueTime;
+          if (result.task.reminderAt) {
+            this.taskModalReminder = this.formatLocalDateTime(result.task.reminderAt);
+          }
+          this.taskModalCreatedVia = 'voice';
+        },
+        error: err => {
+          this.modalVoiceError.set(err.error?.message || 'Could not extract task from speech.');
+        }
+      });
+    };
+
+    this.modalRecognition = recognition;
+    this.isModalVoiceListening.set(true);
+    recognition.start();
+  }
+
+  private formatLocalDateTime(isoString: string): string {
+    const dt = new Date(isoString);
+    if (Number.isNaN(dt.getTime())) return '';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
   }
 }

@@ -6,6 +6,8 @@ import db from './database/knex.js';
 import taskRoutes from './routes/taskRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import voiceRoutes from './routes/voiceRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
 
 /**
  * Build and configure the Fastify application.
@@ -88,8 +90,12 @@ export async function buildApp(opts = {}) {
 
   // Register Task REST API routes under /api/tasks
   await app.register(taskRoutes, { prefix: '/api/tasks' });
-    // Register Admin REST API routes under /api/admin
+  // Register Admin REST API routes under /api/admin
   await app.register(adminRoutes, { prefix: '/api/admin' });
+  // Register Voice AI REST API routes under /api/voice
+  await app.register(voiceRoutes, { prefix: '/api/voice' });
+  // Register Notification REST API routes under /api/notifications
+  await app.register(notificationRoutes, { prefix: '/api/notifications' });
 
   // System Health Check Endpoint
   app.get('/api/health', async (request, reply) => {
