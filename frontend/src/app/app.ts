@@ -1,4 +1,4 @@
-
+import { AiPriorityComponent } from './ai-priority.component';
 import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -37,7 +37,7 @@ export interface DueNotice {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, AiPriorityComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   host: {
@@ -233,58 +233,58 @@ export class App implements OnInit {
 
     this.isDarkMode.set(nextMode);
     localStorage.setItem('theme', nextMode ? 'dark' : 'light');
+    document.body.classList.toggle('dark', nextMode);
   }
 
   // LOGIN
-  // LOGIN
-login(): void {
-  if (!this.loginEmail.trim() || !this.loginPassword) {
-    this.authError.set('Please enter your email and password.');
-    return;
-  }
-
-  this.authError.set('');
-  this.isAuthenticating.set(true);
-
-  this.authService.login(
-    this.loginEmail.trim(),
-    this.loginPassword
-  ).subscribe({
-    next: response => {
-      this.isAuthenticating.set(false);
-      this.loginPassword = '';
-
-      const expectedRole = this.isAdminLogin() ? 'admin' : 'user';
-
-      if (response.user.role !== expectedRole) {
-        this.authService.logout();
-        this.authError.set(
-          this.isAdminLogin()
-            ? 'Access denied. Admin account required.'
-            : 'Please use Admin Login for an administrator account.'
-        );
-        return;
-      }
-
-      if (expectedRole === 'admin') {
-        this.activeView.set('admin');
-        this.loadAdminDashboard();
-      } else {
-        this.activeView.set('dashboard');
-        this.loadTasks();
-        this.checkDueTasks();
-      }
-    },
-    error: error => {
-      this.isAuthenticating.set(false);
-      this.authError.set(
-        error.error?.message || 'Login failed. Please try again.'
-      );
+  login(): void {
+    if (!this.loginEmail.trim() || !this.loginPassword) {
+      this.authError.set('Please enter your email and password.');
+      return;
     }
-  });
-}
 
-// SWITCH BETWEEN USER AND ADMIN LOGIN
+    this.authError.set('');
+    this.isAuthenticating.set(true);
+
+    this.authService.login(
+      this.loginEmail.trim(),
+      this.loginPassword
+    ).subscribe({
+      next: response => {
+        this.isAuthenticating.set(false);
+        this.loginPassword = '';
+
+        const expectedRole = this.isAdminLogin() ? 'admin' : 'user';
+
+        if (response.user.role !== expectedRole) {
+          this.authService.logout();
+          this.authError.set(
+            this.isAdminLogin()
+              ? 'Access denied. Admin account required.'
+              : 'Please use Admin Login for an administrator account.'
+          );
+          return;
+        }
+
+        if (expectedRole === 'admin') {
+          this.activeView.set('admin');
+          this.loadAdminDashboard();
+        } else {
+          this.activeView.set('dashboard');
+          this.loadTasks();
+          this.checkDueTasks();
+        }
+      },
+      error: error => {
+        this.isAuthenticating.set(false);
+        this.authError.set(
+          error.error?.message || 'Login failed. Please try again.'
+        );
+      }
+    });
+  }
+
+  // SWITCH BETWEEN USER AND ADMIN LOGIN
 switchLoginType(isAdmin: boolean): void {
   this.isAdminLogin.set(isAdmin);
   this.authMode.set('login');
@@ -294,740 +294,740 @@ switchLoginType(isAdmin: boolean): void {
 
   // DUE TASK NOTIFICATION
   private checkDueTasks(): void {
-    this.taskService.getDueTasks().subscribe({
-      next: res => {
-        if (!res.total) {
-          this.dueNotice.set(null);
-          this.dueTaskIds.set([]);
-          return;
-        }
-
-        const ids = res.data.map(task => task.id);
-
-        this.dueTaskIds.set(ids);
-
-        this.dueNotice.set({
-          total: res.total,
-          overdueCount: res.overdueCount,
-          dueTodayCount: res.dueTodayCount,
-          titles: res.data.slice(0, 3).map(task => task.title),
-          dueIds: ids
-        });
-      },
-      error: () => {
+  this.taskService.getDueTasks().subscribe({
+    next: res => {
+      if (!res.total) {
         this.dueNotice.set(null);
         this.dueTaskIds.set([]);
+        return;
       }
-    });
-  }
 
-  dismissDueNotice(): void {
-    this.dueNotice.set(null);
-  }
+      const ids = res.data.map(task => task.id);
 
-  viewDueTasks(): void {
-    const notice = this.dueNotice();
+      this.dueTaskIds.set(ids);
 
-    if (notice?.dueIds?.length) {
-      this.dueTaskIds.set(notice.dueIds);
-      this.dueOnlyFilter.set(true);
+      this.dueNotice.set({
+        total: res.total,
+        overdueCount: res.overdueCount,
+        dueTodayCount: res.dueTodayCount,
+        titles: res.data.slice(0, 3).map(task => task.title),
+        dueIds: ids
+      });
+    },
+    error: () => {
+      this.dueNotice.set(null);
+      this.dueTaskIds.set([]);
     }
+  });
+}
+
+dismissDueNotice(): void {
+  this.dueNotice.set(null);
+}
+
+viewDueTasks(): void {
+  const notice = this.dueNotice();
+
+  if(notice?.dueIds?.length) {
+    this.dueTaskIds.set(notice.dueIds);
+    this.dueOnlyFilter.set(true);
+  }
 
     this.filterStatus.set('pending');
-    this.activeView.set('tasks');
-    this.dismissDueNotice();
-  }
+  this.activeView.set('tasks');
+  this.dismissDueNotice();
+}
 
-  clearDueFilter(): void {
-    this.dueOnlyFilter.set(false);
-  }
+clearDueFilter(): void {
+  this.dueOnlyFilter.set(false);
+}
 
-  // SWITCH AUTHENTICATION MODE
-  switchAuthMode(mode: 'login' | 'register'): void {
-    this.authMode.set(mode);
-    this.authError.set('');
-  }
+// SWITCH AUTHENTICATION MODE
+switchAuthMode(mode: 'login' | 'register'): void {
+  this.authMode.set(mode);
+  this.authError.set('');
+}
 
-  // REGISTER
-  register(): void {
-    const name = this.registerName.trim();
-    const email = this.registerEmail.trim();
+// REGISTER
+register(): void {
+  const name = this.registerName.trim();
+  const email = this.registerEmail.trim();
 
-    if (
+  if(
       !name ||
-      !email ||
-      !this.registerPassword ||
-      !this.confirmPassword
+  !email ||
+  !this.registerPassword ||
+  !this.confirmPassword
     ) {
-      this.authError.set('Please complete all fields.');
-      return;
-    }
+  this.authError.set('Please complete all fields.');
+  return;
+}
 
-    if (this.registerPassword.length < 8) {
-      this.authError.set('Password must be at least 8 characters.');
-      return;
-    }
+if (this.registerPassword.length < 8) {
+  this.authError.set('Password must be at least 8 characters.');
+  return;
+}
 
-    if (this.registerPassword !== this.confirmPassword) {
-      this.authError.set('Passwords do not match.');
-      return;
-    }
+if (this.registerPassword !== this.confirmPassword) {
+  this.authError.set('Passwords do not match.');
+  return;
+}
 
-    this.authError.set('');
-    this.isAuthenticating.set(true);
+this.authError.set('');
+this.isAuthenticating.set(true);
 
-    this.authService.register(
-      name,
-      email,
-      this.registerPassword
-    ).subscribe({
-      next: () => {
-        this.isAuthenticating.set(false);
-
-        this.registerName = '';
-        this.registerEmail = '';
-        this.registerPassword = '';
-        this.confirmPassword = '';
-
-        this.activeView.set('dashboard');
-        this.dueNotice.set(null);
-        this.dueTaskIds.set([]);
-        this.dueOnlyFilter.set(false);
-
-        this.loadTasks();
-      },
-      error: error => {
-        this.isAuthenticating.set(false);
-        this.authError.set(
-          error.error?.message || 'Registration failed. Please try again.'
-        );
-      }
-    });
-  }
-
-  // LOGOUT
-  logout(): void {
-    this.authService.logout();
-    this.isAdminLogin.set(false);
-    this.tasks.set([]);
-    this.activeView.set('dashboard');
-    this.dueOnlyFilter.set(false);
-    this.dueTaskIds.set([]);
-
-    this.adminOverview.set(null);
-    this.adminUsers.set([]);
-    this.adminTasks.set([]);
-    this.adminError.set('');
-    this.selectedAdminUserId.set(null);
-
-    this.dueNotice.set(null);
-
-    this.selectedTask.set(null);
-    this.isTaskDetailsOpen.set(false);
-    this.isModalOpen.set(false);
-
-    this.errorMessage.set('');
-    this.authError.set('');
-
-    this.loginEmail = '';
-    this.loginPassword = '';
+this.authService.register(
+  name,
+  email,
+  this.registerPassword
+).subscribe({
+  next: () => {
+    this.isAuthenticating.set(false);
 
     this.registerName = '';
     this.registerEmail = '';
     this.registerPassword = '';
     this.confirmPassword = '';
 
-    this.authMode.set('login');
+    this.activeView.set('dashboard');
+    this.dueNotice.set(null);
+    this.dueTaskIds.set([]);
+    this.dueOnlyFilter.set(false);
 
-    this.aiBreakdown.set(null);
-    this.aiResultProvider.set(null);
-    this.aiError.set('');
-    this.selectedAiProvider.set('gemini');
+    this.loadTasks();
+  },
+  error: error => {
+    this.isAuthenticating.set(false);
+    this.authError.set(
+      error.error?.message || 'Registration failed. Please try again.'
+    );
   }
+});
+  }
+
+// LOGOUT
+logout(): void {
+  this.authService.logout();
+  this.isAdminLogin.set(false);
+  this.tasks.set([]);
+  this.activeView.set('dashboard');
+  this.dueOnlyFilter.set(false);
+  this.dueTaskIds.set([]);
+
+  this.adminOverview.set(null);
+  this.adminUsers.set([]);
+  this.adminTasks.set([]);
+  this.adminError.set('');
+  this.selectedAdminUserId.set(null);
+
+  this.dueNotice.set(null);
+
+  this.selectedTask.set(null);
+  this.isTaskDetailsOpen.set(false);
+  this.isModalOpen.set(false);
+
+  this.errorMessage.set('');
+  this.authError.set('');
+
+  this.loginEmail = '';
+  this.loginPassword = '';
+
+  this.registerName = '';
+  this.registerEmail = '';
+  this.registerPassword = '';
+  this.confirmPassword = '';
+
+  this.authMode.set('login');
+
+  this.aiBreakdown.set(null);
+  this.aiResultProvider.set(null);
+  this.aiError.set('');
+  this.selectedAiProvider.set('gemini');
+}
 
   // CREATE EMPTY TASK
   private createEmptyTask(): Task {
-    return {
-      title: '',
-      description: '',
-      status: 'pending',
-      priority: 'medium',
-      due_date: null,
-      user_id: undefined,
-      subtasks: []
-    };
-  }
+  return {
+    title: '',
+    description: '',
+    status: 'pending',
+    priority: 'medium',
+    due_date: null,
+    user_id: undefined,
+    subtasks: []
+  };
+}
 
-  // NAVIGATION
-  switchView(view: 'dashboard' | 'tasks' | 'admin'): void {
-    if (
-      view === 'admin' &&
-      this.authService.currentUser()?.role !== 'admin'
+// NAVIGATION
+switchView(view: 'dashboard' | 'tasks' | 'admin'): void {
+  if(
+    view === 'admin' &&
+  this.authService.currentUser()?.role !== 'admin'
     ) {
-      this.activeView.set('dashboard');
-      return;
+  this.activeView.set('dashboard');
+  return;
+}
+
+this.activeView.set(view);
+
+if (view === 'admin') {
+  this.loadAdminDashboard();
+}
+  }
+
+openTaskList(): void {
+  this.activeView.set('tasks');
+  this.filterStatus.set('all');
+  this.dueOnlyFilter.set(false);
+}
+
+// VIEW A SPECIFIC USER'S TASKS
+viewUserTasks(userId: string): void {
+  this.selectedAdminUserId.set(userId);
+}
+
+clearSelectedUser(): void {
+  this.selectedAdminUserId.set(null);
+}
+
+// LOAD PERSONAL TASKS
+loadTasks(): void {
+  this.isLoading.set(true);
+  this.errorMessage.set('');
+
+  this.taskService.getTasks('personal').subscribe({
+    next: data => {
+      this.tasks.set(data);
+      this.isLoading.set(false);
+
+      // Refresh the open details view if its task was reloaded.
+      this.selectedTask.update(current => {
+        if (!current?.id) return current;
+
+        return data.find(task => task.id === current.id) ?? current;
+      });
+    },
+    error: error => {
+      this.errorMessage.set(
+        error.error?.message ||
+        'Unable to load tasks. Please check the backend connection.'
+      );
+
+      this.isLoading.set(false);
     }
+  });
+}
 
-    this.activeView.set(view);
+// LOAD ADMIN DASHBOARD
+loadAdminDashboard(): void {
+  if(this.authService.currentUser()?.role !== 'admin') {
+  this.activeView.set('dashboard');
+  return;
+}
 
-    if (view === 'admin') {
-      this.loadAdminDashboard();
-    }
+this.isAdminLoading.set(true);
+this.adminError.set('');
+
+let completedRequests = 0;
+
+const finishRequest = () => {
+  completedRequests++;
+
+  if (completedRequests === 3) {
+    this.isAdminLoading.set(false);
+  }
+};
+
+this.adminService.getOverview().subscribe({
+  next: response => {
+    this.adminOverview.set(response.data);
+    finishRequest();
+  },
+  error: error => {
+    this.adminError.set(
+      error.error?.message || 'Unable to load admin statistics.'
+    );
+    finishRequest();
+  }
+});
+
+this.adminService.getUsers().subscribe({
+  next: response => {
+    this.adminUsers.set(response.data);
+    finishRequest();
+  },
+  error: error => {
+    this.adminError.set(
+      error.error?.message || 'Unable to load users.'
+    );
+    finishRequest();
+  }
+});
+
+this.adminService.getTasks().subscribe({
+  next: response => {
+    this.adminTasks.set(response.data);
+    finishRequest();
+  },
+  error: error => {
+    this.adminError.set(
+      error.error?.message || 'Unable to load all tasks.'
+    );
+    finishRequest();
+  }
+});
   }
 
-  openTaskList(): void {
-    this.activeView.set('tasks');
-    this.filterStatus.set('all');
-    this.dueOnlyFilter.set(false);
-  }
-
-  // VIEW A SPECIFIC USER'S TASKS
-  viewUserTasks(userId: string): void {
-    this.selectedAdminUserId.set(userId);
-  }
-
-  clearSelectedUser(): void {
-    this.selectedAdminUserId.set(null);
-  }
-
-  // LOAD PERSONAL TASKS
-  loadTasks(): void {
-    this.isLoading.set(true);
-    this.errorMessage.set('');
-
-    this.taskService.getTasks('personal').subscribe({
-      next: data => {
-        this.tasks.set(data);
-        this.isLoading.set(false);
-
-        // Refresh the open details view if its task was reloaded.
-        this.selectedTask.update(current => {
-          if (!current?.id) return current;
-
-          return data.find(task => task.id === current.id) ?? current;
-        });
-      },
-      error: error => {
-        this.errorMessage.set(
-          error.error?.message ||
-          'Unable to load tasks. Please check the backend connection.'
-        );
-
-        this.isLoading.set(false);
-      }
-    });
-  }
-
-  // LOAD ADMIN DASHBOARD
-  loadAdminDashboard(): void {
-    if (this.authService.currentUser()?.role !== 'admin') {
-      this.activeView.set('dashboard');
-      return;
-    }
-
-    this.isAdminLoading.set(true);
-    this.adminError.set('');
-
-    let completedRequests = 0;
-
-    const finishRequest = () => {
-      completedRequests++;
-
-      if (completedRequests === 3) {
-        this.isAdminLoading.set(false);
-      }
-    };
-
-    this.adminService.getOverview().subscribe({
-      next: response => {
-        this.adminOverview.set(response.data);
-        finishRequest();
-      },
-      error: error => {
-        this.adminError.set(
-          error.error?.message || 'Unable to load admin statistics.'
-        );
-        finishRequest();
-      }
-    });
-
-    this.adminService.getUsers().subscribe({
-      next: response => {
-        this.adminUsers.set(response.data);
-        finishRequest();
-      },
-      error: error => {
-        this.adminError.set(
-          error.error?.message || 'Unable to load users.'
-        );
-        finishRequest();
-      }
-    });
-
-    this.adminService.getTasks().subscribe({
-      next: response => {
-        this.adminTasks.set(response.data);
-        finishRequest();
-      },
-      error: error => {
-        this.adminError.set(
-          error.error?.message || 'Unable to load all tasks.'
-        );
-        finishRequest();
-      }
-    });
-  }
-
-  // ACTIVATE / DEACTIVATE USER
-  toggleUserStatus(user: AdminUser): void {
-    if (
-      user.role === 'admin' ||
+// ACTIVATE / DEACTIVATE USER
+toggleUserStatus(user: AdminUser): void {
+  if(
+    user.role === 'admin' ||
       user.id === this.authService.currentUser()?.id
     ) {
-      return;
-    }
+  return;
+}
 
-    const newStatus = !user.is_active;
+const newStatus = !user.is_active;
 
-    this.adminError.set('');
+this.adminError.set('');
 
-    this.adminService.updateUserStatus(
-      user.id,
-      newStatus
-    ).subscribe({
-      next: response => {
-        this.adminUsers.update(users =>
-          users.map(item =>
-            item.id === user.id ? response.data : item
-          )
-        );
-      },
-      error: error => {
-        this.adminError.set(
-          error.error?.message || 'Unable to update user status.'
-        );
-      }
-    });
+this.adminService.updateUserStatus(
+  user.id,
+  newStatus
+).subscribe({
+  next: response => {
+    this.adminUsers.update(users =>
+      users.map(item =>
+        item.id === user.id ? response.data : item
+      )
+    );
+  },
+  error: error => {
+    this.adminError.set(
+      error.error?.message || 'Unable to update user status.'
+    );
+  }
+});
   }
 
-  // OPEN CREATE TASK MODAL
-  openCreateModal(): void {
-    this.resetForm();
+// OPEN CREATE TASK MODAL
+openCreateModal(): void {
+  this.resetForm();
 
-    if (this.authService.currentUser()?.role === 'admin') {
-      this.adminService.getUsers().subscribe({
-        next: response => {
-          this.adminUsers.set(response.data);
-        },
-        error: error => {
-          this.errorMessage.set(
-            error.error?.message || 'Unable to load users for task assignment.'
-          );
-        }
-      });
+  if(this.authService.currentUser()?.role === 'admin') {
+  this.adminService.getUsers().subscribe({
+    next: response => {
+      this.adminUsers.set(response.data);
+    },
+    error: error => {
+      this.errorMessage.set(
+        error.error?.message || 'Unable to load users for task assignment.'
+      );
     }
+  });
+}
 
-    this.isModalOpen.set(true);
+this.isModalOpen.set(true);
   }
 
-  // CHANGE AI PROVIDER
-  setAiProvider(provider: AiProvider): void {
-    this.selectedAiProvider.set(provider);
-    this.aiBreakdown.set(null);
-    this.aiResultProvider.set(null);
-    this.aiError.set('');
+// CHANGE AI PROVIDER
+setAiProvider(provider: AiProvider): void {
+  this.selectedAiProvider.set(provider);
+  this.aiBreakdown.set(null);
+  this.aiResultProvider.set(null);
+  this.aiError.set('');
+}
+
+// GENERATE AI TASK BREAKDOWN
+breakDownTaskWithAi(): void {
+  const title = this.taskForm.title.trim();
+
+  if(!title) {
+    this.aiError.set('Please enter a task title first.');
+    return;
   }
-
-  // GENERATE AI TASK BREAKDOWN
-  breakDownTaskWithAi(): void {
-    const title = this.taskForm.title.trim();
-
-    if (!title) {
-      this.aiError.set('Please enter a task title first.');
-      return;
-    }
 
     // Capture the provider used for this particular request.
     const provider = this.selectedAiProvider();
 
-    this.isAiLoading.set(true);
-    this.aiError.set('');
-    this.aiBreakdown.set(null);
-    this.aiResultProvider.set(null);
+  this.isAiLoading.set(true);
+  this.aiError.set('');
+  this.aiBreakdown.set(null);
+  this.aiResultProvider.set(null);
 
-    this.aiService.breakdownTask(
-      {
-        title,
-        description: this.taskForm.description?.trim() || ''
-      },
-      provider
-    ).subscribe({
-      next: result => {
-        this.aiBreakdown.set(result);
+  this.aiService.breakdownTask(
+    {
+      title,
+      description: this.taskForm.description?.trim() || ''
+    },
+    provider
+  ).subscribe({
+    next: result => {
+      this.aiBreakdown.set(result);
 
-        if (result.status === 'READY') {
-          const subtasks: TaskSubtask[] = result.subtasks.map(
-            (subtask, index) => ({
-              title: subtask.title,
-              description: subtask.description || null,
-              status: 'pending',
-              position: index,
-              estimated_minutes: subtask.estimatedMinutes,
-              completion_criteria: subtask.completionCriteria || null,
-              resources: subtask.resources ?? []
-            })
-          );
-
-          this.taskForm = {
-            ...this.taskForm,
-            subtasks
-          };
-
-          // Record the provider only for a successfully generated result.
-          this.aiResultProvider.set(provider);
-        }
-
-        this.isAiLoading.set(false);
-      },
-      error: error => {
-        this.isAiLoading.set(false);
-
-        this.aiError.set(
-          error.error?.message ||
-          'Unable to generate task breakdown. Please try again.'
+      if (result.status === 'READY') {
+        const subtasks: TaskSubtask[] = result.subtasks.map(
+          (subtask, index) => ({
+            title: subtask.title,
+            description: subtask.description || null,
+            status: 'pending',
+            position: index,
+            estimated_minutes: subtask.estimatedMinutes,
+            completion_criteria: subtask.completionCriteria || null,
+            resources: subtask.resources ?? []
+          })
         );
+
+        this.taskForm = {
+          ...this.taskForm,
+          subtasks
+        };
+
+        // Record the provider only for a successfully generated result.
+        this.aiResultProvider.set(provider);
       }
-    });
-  }
 
-  // CREATE OR UPDATE TASK
-  onSubmit(): void {
-    if (!this.taskForm.title.trim()) {
-      this.errorMessage.set('Please enter a task title.');
-      return;
+      this.isAiLoading.set(false);
+    },
+    error: error => {
+      this.isAiLoading.set(false);
+
+      this.aiError.set(
+        error.error?.message ||
+        'Unable to generate task breakdown. Please try again.'
+      );
     }
+  });
+}
 
-    this.errorMessage.set('');
-    this.isSaving.set(true);
+// CREATE OR UPDATE TASK
+onSubmit(): void {
+  if(!this.taskForm.title.trim()) {
+  this.errorMessage.set('Please enter a task title.');
+  return;
+}
 
-    const payload: Partial<Task> = {
-      title: this.taskForm.title.trim(),
-      description: this.taskForm.description?.trim() || null,
-      status: this.taskForm.status,
-      priority: this.taskForm.priority,
-      due_date: this.taskForm.due_date
-        ? `${this.taskForm.due_date.slice(0, 10)}T00:00:00.000Z`
-        : null,
-      subtasks: this.taskForm.subtasks ?? [],
-      ...(this.authService.currentUser()?.role === 'admin'
-        ? {
-          user_id:
-            this.taskForm.user_id ||
-            this.authService.currentUser()?.id
-        }
-        : {})
-    };
+this.errorMessage.set('');
+this.isSaving.set(true);
 
-    const editId = this.editingTaskId();
-
-    if (editId) {
-      this.taskService.updateTask(editId, payload).subscribe({
-        next: () => {
-          this.loadTasks();
-          this.checkDueTasks();
-
-          if (this.authService.currentUser()?.role === 'admin') {
-            this.loadAdminDashboard();
-          }
-
-          this.isSaving.set(false);
-          this.closeModal();
-        },
-        error: error => {
-          this.isSaving.set(false);
-          this.errorMessage.set(
-            error.error?.message || 'Unable to update task.'
-          );
-        }
-      });
-    } else {
-      this.taskService.createTask(payload).subscribe({
-        next: () => {
-          this.loadTasks();
-          this.checkDueTasks();
-
-          if (this.authService.currentUser()?.role === 'admin') {
-            this.loadAdminDashboard();
-          }
-
-          this.isSaving.set(false);
-          this.closeModal();
-        },
-        error: error => {
-          this.isSaving.set(false);
-          this.errorMessage.set(
-            error.error?.message || 'Unable to create task.'
-          );
-        }
-      });
+const payload: Partial<Task> = {
+  title: this.taskForm.title.trim(),
+  description: this.taskForm.description?.trim() || null,
+  status: this.taskForm.status,
+  priority: this.taskForm.priority,
+  due_date: this.taskForm.due_date
+    ? `${this.taskForm.due_date.slice(0, 10)}T00:00:00.000Z`
+    : null,
+  subtasks: this.taskForm.subtasks ?? [],
+  ...(this.authService.currentUser()?.role === 'admin'
+    ? {
+      user_id:
+        this.taskForm.user_id ||
+        this.authService.currentUser()?.id
     }
-  }
+    : {})
+};
 
-  // OPEN TASK DETAILS
-  openTaskDetails(task: Task): void {
-    this.selectedTask.set(task);
-    this.isTaskDetailsOpen.set(true);
-  }
+const editId = this.editingTaskId();
 
+if (editId) {
+  this.taskService.updateTask(editId, payload).subscribe({
+    next: () => {
+      this.loadTasks();
+      this.checkDueTasks();
 
+      if (this.authService.currentUser()?.role === 'admin') {
+        this.loadAdminDashboard();
+      }
 
-
-  // CLOSE TASK DETAILS
-  closeTaskDetails(): void {
-    this.isTaskDetailsOpen.set(false);
-    this.selectedTask.set(null);
-  }
-
-  // EDIT TASK FROM DETAILS POPUP
-  editTaskFromDetails(): void {
-    const task = this.selectedTask();
-
-    if (!task) {
-      return;
+      this.isSaving.set(false);
+      this.closeModal();
+    },
+    error: error => {
+      this.isSaving.set(false);
+      this.errorMessage.set(
+        error.error?.message || 'Unable to update task.'
+      );
     }
+  });
+} else {
+  this.taskService.createTask(payload).subscribe({
+    next: () => {
+      this.loadTasks();
+      this.checkDueTasks();
+
+      if (this.authService.currentUser()?.role === 'admin') {
+        this.loadAdminDashboard();
+      }
+
+      this.isSaving.set(false);
+      this.closeModal();
+    },
+    error: error => {
+      this.isSaving.set(false);
+      this.errorMessage.set(
+        error.error?.message || 'Unable to create task.'
+      );
+    }
+  });
+}
+  }
+
+// OPEN TASK DETAILS
+openTaskDetails(task: Task): void {
+  this.selectedTask.set(task);
+  this.isTaskDetailsOpen.set(true);
+}
+
+
+
+
+// CLOSE TASK DETAILS
+closeTaskDetails(): void {
+  this.isTaskDetailsOpen.set(false);
+  this.selectedTask.set(null);
+}
+
+// EDIT TASK FROM DETAILS POPUP
+editTaskFromDetails(): void {
+  const task = this.selectedTask();
+
+  if(!task) {
+    return;
+  }
 
     this.closeTaskDetails();
-    this.editTask(task);
-  }
+  this.editTask(task);
+}
 
 
-  // COUNT COMPLETED SUBTASKS
-  getCompletedSubtaskCount(task: Task): number {
-    return (task.subtasks ?? []).filter(
-      subtask => subtask.status === 'completed'
-    ).length;
-  }
+// COUNT COMPLETED SUBTASKS
+getCompletedSubtaskCount(task: Task): number {
+  return (task.subtasks ?? []).filter(
+    subtask => subtask.status === 'completed'
+  ).length;
+}
 
-  // CALCULATE SUBTASK PROGRESS
-  getSubtaskProgress(task: Task): number {
-    const subtasks = task.subtasks ?? [];
+// CALCULATE SUBTASK PROGRESS
+getSubtaskProgress(task: Task): number {
+  const subtasks = task.subtasks ?? [];
 
-    if (subtasks.length === 0) return 0;
+  if (subtasks.length === 0) return 0;
 
-    return Math.round(
-      (this.getCompletedSubtaskCount(task) / subtasks.length) * 100
-    );
-  }
+  return Math.round(
+    (this.getCompletedSubtaskCount(task) / subtasks.length) * 100
+  );
+}
 
   // UPDATE TASK IN ALL VISIBLE STATE
   private updateTaskInView(updatedTask: Task): void {
-    this.tasks.update(tasks =>
-      tasks.map(item =>
-        item.id === updatedTask.id ? updatedTask : item
-      )
-    );
+  this.tasks.update(tasks =>
+    tasks.map(item =>
+      item.id === updatedTask.id ? updatedTask : item
+    )
+  );
 
-    this.selectedTask.update(current =>
-      current?.id === updatedTask.id ? updatedTask : current
+  this.selectedTask.update(current =>
+    current?.id === updatedTask.id ? updatedTask : current
+  );
+}
+
+// TOGGLE SUBTASK STATUS
+// Updates the UI immediately and persists the change.
+toggleSubtask(task: Task, subtask: TaskSubtask): void {
+  if(!task.id || this.isUpdatingSubtask()) return;
+
+  const currentSubtasks = task.subtasks ?? [];
+
+  const subtaskIndex = currentSubtasks.findIndex(item =>
+    subtask.id
+      ? item.id === subtask.id
+      : item.position === subtask.position
+  );
+
+  if(subtaskIndex === -1) return;
+
+const previousTask: Task = {
+  ...task,
+  subtasks: currentSubtasks.map(item => ({ ...item }))
+};
+
+const updatedSubtasks = currentSubtasks.map((item, index) =>
+  index === subtaskIndex
+    ? {
+      ...item,
+      status: item.status === 'completed'
+        ? 'pending' as const
+        : 'completed' as const
+    }
+    : { ...item }
+);
+
+const allCompleted =
+  updatedSubtasks.length > 0 &&
+  updatedSubtasks.every(item => item.status === 'completed');
+
+const updatedStatus: TaskStatus =
+  allCompleted ? 'completed' : 'pending';
+
+const optimisticTask: Task = {
+  ...task,
+  subtasks: updatedSubtasks,
+  status: updatedStatus
+};
+
+// Update dashboard, task list and details immediately.
+this.updateTaskInView(optimisticTask);
+
+this.isUpdatingSubtask.set(true);
+this.errorMessage.set('');
+
+this.taskService.updateTask(task.id, {
+  subtasks: updatedSubtasks,
+  status: updatedStatus
+}).subscribe({
+  next: updatedTask => {
+    // Preserve locally updated subtasks if the API
+    // response does not include the subtasks property.
+    const savedTask: Task = {
+      ...optimisticTask,
+      ...updatedTask,
+      subtasks: updatedTask.subtasks ?? updatedSubtasks
+    };
+
+    this.updateTaskInView(savedTask);
+
+    this.isUpdatingSubtask.set(false);
+    this.checkDueTasks();
+  },
+  error: error => {
+    // Restore the previous state if saving fails.
+    this.updateTaskInView(previousTask);
+
+    this.isUpdatingSubtask.set(false);
+
+    this.errorMessage.set(
+      error.error?.message ||
+      'Unable to save subtask status. Please try again.'
     );
   }
+});
+  }
 
-  // TOGGLE SUBTASK STATUS
-  // Updates the UI immediately and persists the change.
-  toggleSubtask(task: Task, subtask: TaskSubtask): void {
-    if (!task.id || this.isUpdatingSubtask()) return;
+// EDIT TASK
+editTask(task: Task): void {
+  this.isAiLoading.set(false);
+  this.aiError.set('');
+  this.aiBreakdown.set(null);
+  this.aiResultProvider.set(null);
 
-    const currentSubtasks = task.subtasks ?? [];
+  this.selectedAiProvider.set('gemini');
+  this.editingTaskId.set(task.id ?? null);
 
-    const subtaskIndex = currentSubtasks.findIndex(item =>
-      subtask.id
-        ? item.id === subtask.id
-        : item.position === subtask.position
-    );
+  this.taskForm = {
+    ...task,
+    subtasks: (task.subtasks ?? []).map(subtask => ({
+      ...subtask,
+      resources: subtask.resources ?? []
+    })),
+    due_date: task.due_date
+      ? task.due_date.slice(0, 10)
+      : null
+  };
 
-    if (subtaskIndex === -1) return;
+  this.errorMessage.set('');
+  this.isModalOpen.set(true);
+}
 
-    const previousTask: Task = {
-      ...task,
-      subtasks: currentSubtasks.map(item => ({ ...item }))
-    };
+// TOGGLE TASK STATUS
+toggleStatus(task: Task): void {
+  if(!task.id) return;
 
-    const updatedSubtasks = currentSubtasks.map((item, index) =>
-      index === subtaskIndex
-        ? {
-          ...item,
-          status: item.status === 'completed'
-            ? 'pending' as const
-            : 'completed' as const
-        }
-        : { ...item }
-    );
+  const updatedStatus: TaskStatus =
+  task.status === 'pending' ? 'completed' : 'pending';
 
-    const allCompleted =
-      updatedSubtasks.length > 0 &&
-      updatedSubtasks.every(item => item.status === 'completed');
+  const previousTask: Task = { ...task };
 
-    const updatedStatus: TaskStatus =
-      allCompleted ? 'completed' : 'pending';
+  const optimisticTask: Task = {
+    ...task,
+    status: updatedStatus
+  };
 
-    const optimisticTask: Task = {
-      ...task,
-      subtasks: updatedSubtasks,
-      status: updatedStatus
-    };
+  this.updateTaskInView(optimisticTask);
 
-    // Update dashboard, task list and details immediately.
-    this.updateTaskInView(optimisticTask);
+  this.taskService.updateTask(task.id, {
+    status: updatedStatus
+  }).subscribe({
+    next: updated => {
+      const savedTask: Task = {
+        ...optimisticTask,
+        ...updated,
+        subtasks: updated.subtasks ?? optimisticTask.subtasks ?? []
+      };
 
-    this.isUpdatingSubtask.set(true);
-    this.errorMessage.set('');
+      this.updateTaskInView(savedTask);
+      this.checkDueTasks();
+    },
+    error: error => {
+      this.updateTaskInView(previousTask);
 
-    this.taskService.updateTask(task.id, {
-      subtasks: updatedSubtasks,
-      status: updatedStatus
-    }).subscribe({
-      next: updatedTask => {
-        // Preserve locally updated subtasks if the API
-        // response does not include the subtasks property.
-        const savedTask: Task = {
-          ...optimisticTask,
-          ...updatedTask,
-          subtasks: updatedTask.subtasks ?? updatedSubtasks
-        };
+      this.errorMessage.set(
+        error.error?.message || 'Unable to update task status.'
+      );
+    }
+  });
+}
 
-        this.updateTaskInView(savedTask);
+// DELETE TASK
+deleteTask(id ?: string): void {
+  if(!id) return;
 
-        this.isUpdatingSubtask.set(false);
-        this.checkDueTasks();
-      },
-      error: error => {
-        // Restore the previous state if saving fails.
-        this.updateTaskInView(previousTask);
+  this.taskService.deleteTask(id).subscribe({
+    next: () => {
+      this.loadTasks();
+      this.checkDueTasks();
 
-        this.isUpdatingSubtask.set(false);
+      this.adminTasks.update(list =>
+        list.filter(task => task.id !== id)
+      );
 
-        this.errorMessage.set(
-          error.error?.message ||
-          'Unable to save subtask status. Please try again.'
-        );
+      if (this.authService.currentUser()?.role === 'admin') {
+        this.loadAdminDashboard();
       }
-    });
-  }
 
-  // EDIT TASK
-  editTask(task: Task): void {
-    this.isAiLoading.set(false);
-    this.aiError.set('');
-    this.aiBreakdown.set(null);
-    this.aiResultProvider.set(null);
-
-    this.selectedAiProvider.set('gemini');
-    this.editingTaskId.set(task.id ?? null);
-
-    this.taskForm = {
-      ...task,
-      subtasks: (task.subtasks ?? []).map(subtask => ({
-        ...subtask,
-        resources: subtask.resources ?? []
-      })),
-      due_date: task.due_date
-        ? task.due_date.slice(0, 10)
-        : null
-    };
-
-    this.errorMessage.set('');
-    this.isModalOpen.set(true);
-  }
-
-  // TOGGLE TASK STATUS
-  toggleStatus(task: Task): void {
-    if (!task.id) return;
-
-    const updatedStatus: TaskStatus =
-      task.status === 'pending' ? 'completed' : 'pending';
-
-    const previousTask: Task = { ...task };
-
-    const optimisticTask: Task = {
-      ...task,
-      status: updatedStatus
-    };
-
-    this.updateTaskInView(optimisticTask);
-
-    this.taskService.updateTask(task.id, {
-      status: updatedStatus
-    }).subscribe({
-      next: updated => {
-        const savedTask: Task = {
-          ...optimisticTask,
-          ...updated,
-          subtasks: updated.subtasks ?? optimisticTask.subtasks ?? []
-        };
-
-        this.updateTaskInView(savedTask);
-        this.checkDueTasks();
-      },
-      error: error => {
-        this.updateTaskInView(previousTask);
-
-        this.errorMessage.set(
-          error.error?.message || 'Unable to update task status.'
-        );
+      if (this.editingTaskId() === id) {
+        this.closeModal();
       }
-    });
-  }
 
-  // DELETE TASK
-  deleteTask(id?: string): void {
-    if (!id) return;
-
-    this.taskService.deleteTask(id).subscribe({
-      next: () => {
-        this.loadTasks();
-        this.checkDueTasks();
-
-        this.adminTasks.update(list =>
-          list.filter(task => task.id !== id)
-        );
-
-        if (this.authService.currentUser()?.role === 'admin') {
-          this.loadAdminDashboard();
-        }
-
-        if (this.editingTaskId() === id) {
-          this.closeModal();
-        }
-
-        if (this.selectedTask()?.id === id) {
-          this.closeTaskDetails();
-        }
-      },
-      error: error => {
-        this.errorMessage.set(
-          error.error?.message || 'Unable to delete task.'
-        );
+      if (this.selectedTask()?.id === id) {
+        this.closeTaskDetails();
       }
-    });
-  }
+    },
+    error: error => {
+      this.errorMessage.set(
+        error.error?.message || 'Unable to delete task.'
+      );
+    }
+  });
+}
 
-  // CLOSE MODAL
-  closeModal(): void {
-    this.isModalOpen.set(false);
-    this.resetForm();
-  }
+// CLOSE MODAL
+closeModal(): void {
+  this.isModalOpen.set(false);
+  this.resetForm();
+}
 
-  // RESET TASK FORM
-  resetForm(): void {
-    this.editingTaskId.set(null);
-    this.taskForm = this.createEmptyTask();
-    this.errorMessage.set('');
+// RESET TASK FORM
+resetForm(): void {
+  this.editingTaskId.set(null);
+  this.taskForm = this.createEmptyTask();
+  this.errorMessage.set('');
 
-    this.isAiLoading.set(false);
-    this.aiError.set('');
-    this.aiBreakdown.set(null);
-    this.aiResultProvider.set(null);
+  this.isAiLoading.set(false);
+  this.aiError.set('');
+  this.aiBreakdown.set(null);
+  this.aiResultProvider.set(null);
 
-    this.selectedAiProvider.set('gemini');
-  }
+  this.selectedAiProvider.set('gemini');
+}
 }

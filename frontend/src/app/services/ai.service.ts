@@ -3,6 +3,19 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 
+// AI Priority Assistant
+export interface PriorityResult {
+  provider: string;
+  seconds: number;
+  result: {
+    top_tasks: { id: number; title: string; reason: string }[];
+    overdue: { id: number; title: string }[];
+    warnings: string[];
+    tip: string;
+  };
+}
+
+// AI Task Breakdown
 export type AiProvider = 'gemini' | 'groq';
 
 export interface AiSubtask {
@@ -41,6 +54,12 @@ export class AiService {
 
   constructor(private http: HttpClient) {}
 
+  // AI Priority Assistant
+  prioritize(provider: 'gemini' | 'grok') {
+    return this.http.post<PriorityResult>('/api/ai/prioritize', { provider });
+  }
+
+  // AI Task Breakdown
   breakdownTask(
     task: {
       title: string;

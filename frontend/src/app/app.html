@@ -269,6 +269,7 @@
         </button>
       </div>
 
+
       <div *ngIf="isLoading()" class="dashboard-empty">
         Loading your tasks...
       </div>
@@ -331,6 +332,8 @@
       <p class="dashboard-task-note" *ngIf="!isLoading() && tasks().length > 5">
         Showing your first 5 tasks. View all to see the complete list.
       </p>
+      <br>
+      <app-ai-priority></app-ai-priority>
     </section>
   </main>
 
@@ -650,6 +653,7 @@
       </button>
     </section>
 
+
     <!-- SEARCH AND FILTERS -->
     <section class="task-toolbar">
       <div class="search-box">
@@ -758,6 +762,8 @@
           </button>
         </div>
       </article>
+      <br>
+      <app-ai-priority></app-ai-priority>
     </section>
   </main>
 
