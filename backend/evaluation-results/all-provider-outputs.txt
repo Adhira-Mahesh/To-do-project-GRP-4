@@ -1,0 +1,916 @@
+
+========== provider-comparison-1795976857430.json ==========
+
+========== GEMINI ==========
+
+TEST-01 | Simple personal task | SUCCESS
+Status: READY
+Message: Task breakdown generated successfully for organizing the study desk.
+
+Subtask 1: Clear everything off the desk
+Description: Remove all items currently on the study desk completely, placing them temporarily on the floor or a nearby bed to start with a blank slate.
+Completion criteria: The desk surface is completely bare and empty.
+Estimated minutes: 10
+Resources: []
+
+Subtask 2: Clean the desk surface
+Description: Wipe down the entire desk surface using a damp cloth and appropriate cleaner to remove dust, smudges, and debris.
+Completion criteria: The desk surface is visibly clean, dust-free, and dry.
+Estimated minutes: 5
+Resources: []
+
+Subtask 3: Sort and purge items
+Description: Go through all the items removed from the desk. Throw away trash, recycle old papers, and separate items that actually belong on the desk from those that belong elsewhere.
+Completion criteria: All desk items are sorted into keep, trash, and relocate piles, with trash discarded.
+Estimated minutes: 15
+Resources: []
+
+Subtask 4: Organize essentials and set up the workspace
+Description: Place only necessary study items (such as a laptop, lamp, notebook, and pen holder) back onto the desk in an ergonomic and organized arrangement.
+Completion criteria: The desk contains only essential items neatly arranged, and unrelated items have been put away in their proper places.
+Estimated minutes: 15
+Resources: []
+
+TEST-02 | Multi-step practical task | SUCCESS
+Status: READY
+Message: The task is clear and ready to be broken down into actionable steps for a weekend trip.
+
+Subtask 1: Determine destination and book accommodation
+Description: Choose a destination for the weekend trip and reserve a hotel, Airbnb, or other lodging for two nights.
+Completion criteria: Accommodation is booked and booking confirmation email or receipt is saved.
+Estimated minutes: 45
+Resources: []
+
+Subtask 2: Arrange travel
+Description: Decide on the mode of transportation (driving, train, or flight) and secure tickets or map out the driving route.
+Completion criteria: Travel tickets are purchased or the travel route and schedule are finalized.
+Estimated minutes: 30
+Resources: []
+
+Subtask 3: Create a basic budget
+Description: Estimate expenses for accommodation, travel, food, and activities to establish a simple spending limit for the trip.
+Completion criteria: A written budget outlining expected costs is completed.
+Estimated minutes: 20
+Resources: []
+
+Subtask 4: Pack for the trip
+Description: Make a quick packing list based on the weather and planned activities, then gather clothing, toiletries, and essentials into a bag.
+Completion criteria: All necessary items are packed and the bag is ready by the door.
+Estimated minutes: 45
+Resources: []
+
+TEST-03 | Learning task | SUCCESS
+Status: READY
+Message: Successfully generated a hands-on learning plan for JavaScript fundamentals tailored to a beginner.
+
+Subtask 1: Set up a JavaScript practice environment
+Description: Install a code editor like VS Code and configure a local workspace or use an online playground like CodePen or Replit to run JavaScript snippets.
+Completion criteria: Successfully run a basic 'Hello, World!' console.log statement in the chosen environment.
+Estimated minutes: 20
+Resources: []
+
+Subtask 2: Learn Variables, Data Types, Conditions, and Loops
+Description: Study how to declare variables using let and const, understand primitive data types (strings, numbers, booleans), write if/else conditional statements, and practice for and while loops.
+Completion criteria: Write a short script that evaluates a user's age using conditions and prints numbers from 1 to 10 using a loop.
+Estimated minutes: 60
+Resources: []
+
+Subtask 3: Master Functions
+Description: Learn how to define and invoke functions, pass parameters, return values, and write basic arrow functions.
+Completion criteria: Create a reusable function that takes two numbers as arguments, adds them together, and returns the result, tested with at least three different inputs.
+Estimated minutes: 45
+Resources: []
+
+Subtask 4: Explore Arrays and Objects
+Description: Understand how to store collections of data using arrays and how to represent structured entities using key-value pairs in objects.
+Completion criteria: Create an array of objects representing a list of books, iterate over the array using a loop or array method, and print specific properties of each book.
+Estimated minutes: 60
+Resources: []
+
+Subtask 5: Build a mini practice project
+Description: Combine variables, functions, conditions, arrays, and objects into a single interactive console script, such as a simple to-do list manager or a guessing game.
+Completion criteria: A working JavaScript script that accepts inputs or manipulates data structures internally and outputs expected results to the console without errors.
+Estimated minutes: 75
+Resources: []
+
+TEST-04 | Software development task | SUCCESS
+Status: READY
+Message: The user authentication feature has been successfully broken down into practical subtasks based on the Node.js and PostgreSQL stack.
+
+Subtask 1: Design Database Schema for Users
+Description: Create the PostgreSQL database table for storing user information, ensuring fields for unique identification, email, and securely hashed passwords.
+Completion criteria: A users table exists in the PostgreSQL database with appropriate constraints such as unique email and non-null password hashes.
+Estimated minutes: 30
+Resources: []
+
+Subtask 2: Implement User Registration Endpoint
+Description: Build the backend registration route in Node.js to handle new user sign-ups, validate incoming input data, hash the password securely, and save the user to the PostgreSQL database.
+Completion criteria: POST requests to the registration route successfully validate input, hash the password, and store the new user record in the database, returning appropriate success or error responses.
+Estimated minutes: 60
+Resources: []
+
+Subtask 3: Implement User Login Endpoint and Authentication
+Description: Create the backend login route to authenticate users by verifying their email and password against the stored database records, and issue a session or token upon successful authentication.
+Completion criteria: POST requests to the login route correctly verify credentials, reject invalid attempts, and establish an authenticated session or token for valid users.
+Estimated minutes: 60
+Resources: []
+
+Subtask 4: Add Input Validation and Error Handling
+Description: Implement robust validation middleware for registration and login payloads to prevent malformed data, and ensure appropriate HTTP status codes and error messages are returned.
+Completion criteria: Invalid inputs such as missing fields, incorrect email formats, or weak passwords are automatically caught with clear error messages returned to the client.
+Estimated minutes: 45
+Resources: []
+
+Subtask 5: Write Tests for Authentication Flows
+Description: Create automated tests covering successful user registration, login, and error scenarios like duplicate emails or incorrect passwords.
+Completion criteria: Test suite runs successfully and verifies that both registration and login endpoints behave as expected under valid and invalid conditions.
+Estimated minutes: 60
+Resources: []
+
+TEST-05 | Project planning task | SUCCESS
+Status: READY
+Message: Task breakdown generated successfully for the team To-Do application.
+
+Subtask 1: Design Database Schema and Authentication Model
+Description: Design the PostgreSQL relational schema to support users, tasks, status tracking, due dates, and user authentication tokens or sessions.
+Completion criteria: Database ERD or SQL migration scripts are created covering users, tasks, and foreign key relationships with appropriate constraints.
+Estimated minutes: 120
+Resources: []
+
+Subtask 2: Implement Backend Authentication and API Endpoints
+Description: Develop the Node.js backend with user registration and login endpoints, along with CRUD API endpoints for tasks protected by authentication middleware.
+Completion criteria: API endpoints for authentication and task management are functional and can be tested successfully using an HTTP client.
+Estimated minutes: 240
+Resources: []
+
+Subtask 3: Build Angular Frontend Core and Authentication Views
+Description: Set up the Angular application structure, routing, and authentication views (login/register) to integrate with the Node.js backend auth endpoints.
+Completion criteria: Users can successfully register, log in, persist their authentication state, and navigate between authenticated views.
+Estimated minutes: 240
+Resources: []
+
+Subtask 4: Develop Task Management UI and Status Tracking
+Description: Implement Angular components for creating, editing, deleting, and filtering tasks by status and due dates, connecting them to the backend API.
+Completion criteria: Users can perform full CRUD operations on tasks through the Angular interface and view updated task statuses and due dates in real time.
+Estimated minutes: 300
+Resources: []
+
+========== GROQ ==========
+
+TEST-01 | Simple personal task | SUCCESS
+Status: READY
+Message: Task breakdown generated.
+
+Subtask 1: Gather cleaning supplies and storage solutions
+Description: Collect a microfiber cloth, all-purpose cleaner, trash bag, and any storage containers or organizers you plan to use.
+Completion criteria: All supplies are ready and within reach before starting the cleaning process.
+Estimated minutes: 10
+Resources: []
+
+Subtask 2: Clean the desk surface and remove clutter
+Description: Wipe down the desk, remove any trash, papers, or items that don't belong. Sort items into keep, donate, or discard piles.
+Completion criteria: Desk surface is free of dust and clutter; items are sorted into appropriate piles.
+Estimated minutes: 20
+Resources: []
+
+Subtask 3: Arrange items and set up a functional workspace
+Description: Place essential study tools (notebook, pens, laptop) in ergonomic positions. Use organizers for stationery and keep frequently used items within arm’s reach.
+Completion criteria: All essential items are positioned ergonomically, and the desk looks organized and ready for study.
+Estimated minutes: 15
+Resources: []
+
+TEST-02 | Multi-step practical task | SUCCESS
+Status: READY
+Message: Task breakdown ready.
+
+Subtask 1: Determine Destination and Travel Dates
+Description: Decide on the destination and set the exact dates for the weekend trip, including departure and return times.
+Completion criteria: Destination and travel dates are written down and confirmed in a calendar or planner.
+Estimated minutes: 20
+Resources: []
+
+Subtask 2: Book Transportation
+Description: Research and book the most suitable mode of transportation (flight, train, bus, or car rental) for the chosen destination, ensuring travel times fit the weekend schedule.
+Completion criteria: Transportation tickets or reservations are purchased and confirmation details are saved.
+Estimated minutes: 45
+Resources: []
+
+Subtask 3: Reserve Accommodation
+Description: Find and book a suitable place to stay for the two nights, considering proximity to attractions, cost, and amenities.
+Completion criteria: Accommodation reservation is confirmed with a booking reference and payment receipt.
+Estimated minutes: 30
+Resources: []
+
+Subtask 4: Create Packing List and Budget
+Description: Compile a comprehensive packing list tailored to the destination and activities, and estimate a basic budget covering transportation, accommodation, meals, and activities.
+Completion criteria: Packing list and budget spreadsheet are completed and reviewed.
+Estimated minutes: 60
+Resources: []
+
+TEST-03 | Learning task | SUCCESS
+Status: READY
+Message: Learning plan created
+
+Subtask 1: Define learning objectives and schedule
+Description: Outline the key JavaScript concepts to cover (variables, data types, functions, arrays, objects, conditions, loops) and allocate realistic time blocks for study and practice.
+Completion criteria: A written schedule with dates and time estimates for each concept is completed and reviewed.
+Estimated minutes: 30
+Resources: []
+
+Subtask 2: Learn variables and data types
+Description: Read beginner-friendly tutorials on JavaScript variables and data types, then write code snippets that declare and manipulate each type (string, number, boolean, null, undefined, object, array, function).
+Completion criteria: At least one code snippet for each data type is written and executed successfully.
+Estimated minutes: 60
+Resources: []
+
+Subtask 3: Practice writing functions
+Description: Study function syntax and scope, then implement at least three simple functions (e.g., add, greet, isEven). Test each function with different inputs.
+Completion criteria: Three distinct functions are written, tested, and produce correct outputs.
+Estimated minutes: 45
+Resources: []
+
+Subtask 4: Explore arrays and objects
+Description: Learn array methods and object properties, then create an array of objects representing a small dataset (e.g., list of books). Manipulate the data using push, pop, map, filter, and forEach.
+Completion criteria: An array of objects is created and at least three array methods are applied with observable results.
+Estimated minutes: 60
+Resources: []
+
+Subtask 5: Master conditions and loops
+Description: Study if/else, switch, for, while, and do-while statements. Solve three exercises that require conditional logic and looping (e.g., find max in array, print even numbers, generate multiplication table).
+Completion criteria: All three exercises are completed and outputs are verified.
+Estimated minutes: 60
+Resources: []
+
+Subtask 6: Build a simple calculator
+Description: Combine variables, functions, arrays, objects, and control flow to create a command-line or browser-based calculator that can perform addition, subtraction, multiplication, and division based on user input.
+Completion criteria: The calculator accepts user input, performs calculations correctly, and displays results.
+Estimated minutes: 90
+Resources: []
+
+TEST-04 | Software development task | FAILED
+Error: 400 Failed to validate JSON. Please adjust your prompt. See 'failed_generation' for more details.
+
+TEST-05 | Project planning task | SUCCESS
+Status: READY
+Message: Task breakdown ready.
+
+Subtask 1: Define data model and database schema
+Description: Create PostgreSQL tables for users and tasks, including fields for task title, description, status, due date, and foreign key to user. Prepare migration scripts.
+Completion criteria: SQL schema and migration files are ready and can be applied to a test database without errors.
+Estimated minutes: 60
+Resources: []
+
+Subtask 2: Implement backend API for task CRUD
+Description: Develop Express routes and controllers for creating, reading, updating, and deleting tasks. Include validation and error handling.
+Completion criteria: All CRUD endpoints respond correctly with appropriate status codes and data.
+Estimated minutes: 120
+Resources: []
+
+Subtask 3: Add authentication and authorization
+Description: Implement user registration and login using JWT. Protect task routes so only authenticated users can access them.
+Completion criteria: Users can register, log in, receive a token, and use it to access protected endpoints.
+Estimated minutes: 90
+Resources: []
+
+Subtask 4: Create Angular components and services
+Description: Build Angular components for task list, task form, status filter, and due date picker. Create services to call backend APIs.
+Completion criteria: UI components display data and allow task creation, editing, deletion, and status updates.
+Estimated minutes: 180
+Resources: []
+
+Subtask 5: Integrate frontend with backend API
+Description: Wire Angular services to backend endpoints, handle responses, and update UI state accordingly.
+Completion criteria: End-to-end flow works: creating a task in the UI results in a new record in the database.
+Estimated minutes: 90
+Resources: []
+
+Subtask 6: Write unit and integration tests
+Description: Create Jest tests for backend logic and Angular unit tests for components and services.
+Completion criteria: Tests run successfully with coverage above 80%.
+Estimated minutes: 120
+Resources: []
+
+Subtask 7: Deploy to staging environment
+Description: Set up CI/CD pipeline, configure environment variables, and deploy the application to a staging server.
+Completion criteria: Application is accessible via a public URL and functions as expected.
+Estimated minutes: 60
+Resources: []
+
+========== provider-comparison-1795977277155.json ==========
+
+========== GEMINI ==========
+
+TEST-01 | Simple personal task | SUCCESS
+Status: READY
+Message: Task breakdown generated successfully for organizing the study desk.
+
+Subtask 1: Clear the Entire Desk Surface
+Description: Remove all items from the desk completely. Place them temporarily on the floor or a nearby bed to start with a blank slate.
+Completion criteria: The desk surface is completely empty and accessible for cleaning.
+Estimated minutes: 5
+Resources: []
+
+Subtask 2: Clean and Wipe Down the Desk
+Description: Use an all-purpose cleaner and a cloth or microfiber towel to wipe down the desk surface, removing dust, stains, and debris.
+Completion criteria: The desk surface is clean, dry, and free of dust and grime.
+Estimated minutes: 5
+Resources: []
+
+Subtask 3: Sort and Purge Items
+Description: Go through all the items removed from the desk. Throw away trash, recycle old paper you no longer need, and relocate items that do not belong on a study desk.
+Completion criteria: Only essential study items and supplies remain, categorized into keep, trash, and relocate piles.
+Estimated minutes: 10
+Resources: []
+
+Subtask 4: Organize Essentials and Setup Ergonomics
+Description: Place essential items (laptop, notebook, lamp, pens) back onto the desk in an ergonomic layout. Keep frequently used items within arm's reach and store the rest neatly in drawers or organizers.
+Completion criteria: The desk is neatly arranged with easy access to study tools and adequate space for writing and reading.
+Estimated minutes: 10
+Resources: []
+
+TEST-02 | Multi-step practical task | SUCCESS
+Status: READY
+Message: Task breakdown generated successfully for a weekend trip.
+
+Subtask 1: Determine destination and set basic budget
+Description: Choose a destination for the two-day weekend trip and create a simple expense estimate covering transport, accommodation, food, and activities.
+Completion criteria: A destination is chosen and a written budget with estimated costs is created.
+Estimated minutes: 30
+Resources: []
+
+Subtask 2: Book accommodation and transport
+Description: Secure a place to stay (hotel, rental, etc.) for one night and arrange travel (train, flights, or car rental) for the weekend.
+Completion criteria: Confirmation emails or booking reference numbers are received for both accommodation and travel.
+Estimated minutes: 45
+Resources: []
+
+Subtask 3: Create a loose itinerary
+Description: Plan key activities or places to visit for the two days to ensure a smooth and enjoyable trip without over-scheduling.
+Completion criteria: A day-by-day outline of main activities is written down.
+Estimated minutes: 20
+Resources: []
+
+Subtask 4: Pack luggage and essentials
+Description: Gather clothing appropriate for the weather and destination, toiletries, travel documents, chargers, and any necessary personal items.
+Completion criteria: All items are packed into the travel bag and travel documents are ready.
+Estimated minutes: 45
+Resources: []
+
+TEST-03 | Learning task | SUCCESS
+Status: READY
+Message: Learning plan created successfully for JavaScript fundamentals tailored to a beginner with a hands-on learning style.
+
+Subtask 1: Setup development environment
+Description: Install a code editor like VS Code and configure a local environment or browser console to run JavaScript code interactively.
+Completion criteria: Able to successfully execute a simple 'Hello World' console log in the browser console or Node.js.
+Estimated minutes: 30
+Resources: []
+
+Subtask 2: Practice variables, data types, and operators
+Description: Write a script declaring variables using let, const, and var, experimenting with strings, numbers, booleans, and basic arithmetic operations.
+Completion criteria: Created a code file that successfully declares various data types and logs their outputs and types using typeof.
+Estimated minutes: 45
+Resources: []
+
+Subtask 3: Build conditional statements and loops
+Description: Practice control flow by writing if/else statements, switch cases, and loops (for, while) to process simple datasets.
+Completion criteria: Written and executed scripts that evaluate conditions and iterate over number ranges or lists with loops.
+Estimated minutes: 60
+Resources: []
+
+Subtask 4: Experiment with functions
+Description: Create and invoke standard functions and arrow functions that accept parameters and return values.
+Completion criteria: Successfully wrote at least three functional scripts that take inputs, perform operations, and return the correct computed result.
+Estimated minutes: 45
+Resources: []
+
+Subtask 5: Manipulate arrays and objects
+Description: Practice storing and retrieving data using JavaScript arrays and object literals, utilizing built-in array methods like push, pop, map, or filter.
+Completion criteria: Created an object-oriented data structure representing a simple item list and performed search and update operations using array methods.
+Estimated minutes: 60
+Resources: []
+
+TEST-04 | Software development task | SUCCESS
+Status: READY
+Message: The user authentication feature has been successfully broken down into practical subtasks based on the Node.js and PostgreSQL stack.
+
+Subtask 1: Set up database schema and models
+Description: Create the PostgreSQL users table with necessary fields such as id, email, password_hash, created_at, and updated_at. Implement database connection and user model queries for the Node.js backend.
+Completion criteria: The users table exists in the PostgreSQL database and the backend can successfully query and insert user records.
+Estimated minutes: 45
+Resources: []
+
+Subtask 2: Implement user registration endpoint
+Description: Develop the registration route with input validation for email and password. Hash the user password using a secure library like bcrypt before saving the user record to the PostgreSQL database.
+Completion criteria: Sending a POST request with valid registration data creates a new user with a hashed password in the database, and invalid input returns appropriate validation errors.
+Estimated minutes: 60
+Resources: []
+
+Subtask 3: Implement user login and authentication
+Description: Develop the login route to verify user credentials by comparing the submitted password with the stored password hash. Issue a session or token upon successful authentication.
+Completion criteria: Sending a POST request with correct credentials successfully authenticates the user, while incorrect credentials return an unauthorized error.
+Estimated minutes: 60
+Resources: []
+
+Subtask 4: Add error handling and testing
+Description: Implement robust error handling for edge cases such as duplicate email registration, missing fields, and incorrect login attempts. Write integration tests for both registration and login endpoints.
+Completion criteria: All error scenarios are handled gracefully with proper HTTP status messages, and automated tests pass successfully.
+Estimated minutes: 60
+Resources: []
+
+TEST-05 | Project planning task | SUCCESS
+Status: READY
+Message: Task breakdown successfully generated for the team To-Do application using Angular, Node.js, and PostgreSQL.
+
+Subtask 1: Database Schema Design
+Description: Design the PostgreSQL database schema to support users, teams, and tasks with properties such as title, description, status, due dates, and foreign key relationships for ownership and assignment.
+Completion criteria: SQL script or migration files created representing the users, teams, and tasks tables with proper constraints and relationships.
+Estimated minutes: 60
+Resources: []
+
+Subtask 2: Backend Authentication & API Setup
+Description: Initialize the Node.js backend server and implement user authentication (registration and login) alongside CRUD API endpoints for team tasks.
+Completion criteria: API endpoints are fully functional, securing task routes via authentication middleware and verified using an API client like Postman.
+Estimated minutes: 120
+Resources: []
+
+Subtask 3: Angular Frontend Setup & Authentication UI
+Description: Set up the Angular application structure, configure routing, and build the login and registration views connected to the Node.js authentication endpoints.
+Completion criteria: Users can successfully register, log in, receive an authentication token, and be redirected to the main dashboard.
+Estimated minutes: 120
+Resources: []
+
+Subtask 4: Task Management Dashboard & CRUD Interface
+Description: Develop the Angular dashboard components to display, create, edit, delete, and filter team tasks by status and due dates, integrated with the backend API.
+Completion criteria: Users can perform full CRUD operations on tasks through the Angular UI, with real-time status and due date tracking visible on the dashboard.
+Estimated minutes: 180
+Resources: []
+
+========== GROQ ==========
+
+TEST-01 | Simple personal task | SUCCESS
+Status: READY
+Message: Task breakdown generated.
+
+Subtask 1: Gather cleaning supplies
+Description: Collect a microfiber cloth, all-purpose cleaner, trash bags, and any organizational tools you plan to use (e.g., drawer dividers, desk trays).
+Completion criteria: All necessary supplies are on hand and ready for use.
+Estimated minutes: 10
+Resources: []
+
+Subtask 2: Declutter desk items
+Description: Remove everything from the desk surface and drawers. Sort items into keep, donate, and discard piles. Discard or donate items you no longer need.
+Completion criteria: All items have been sorted and only essential items remain for reorganization.
+Estimated minutes: 15
+Resources: []
+
+Subtask 3: Clean surfaces
+Description: Wipe down the desk surface, drawers, and any other furniture with the cleaner and cloth. Ensure no dust or residue remains.
+Completion criteria: All surfaces are visibly clean and dry.
+Estimated minutes: 10
+Resources: []
+
+Subtask 4: Organize and store items
+Description: Place essential items back on the desk in a logical order. Use trays, dividers, or drawer organizers to keep supplies tidy and accessible.
+Completion criteria: Desk is organized with items in designated spots and storage solutions in place.
+Estimated minutes: 15
+Resources: []
+
+TEST-02 | Multi-step practical task | SUCCESS
+Status: READY
+Message: Task breakdown ready.
+
+Subtask 1: Book transportation
+Description: Research and book the most convenient and affordable transportation option (flight, train, bus, or car rental) for the weekend trip, ensuring departure and return times fit the two-day schedule.
+Completion criteria: Transportation booking confirmation is received and saved.
+Estimated minutes: 60
+Resources: []
+
+Subtask 2: Reserve accommodation
+Description: Find a suitable lodging option near the destination, compare prices, and secure a reservation that aligns with the travel dates and budget.
+Completion criteria: Accommodation reservation confirmation is received and saved.
+Estimated minutes: 45
+Resources: []
+
+Subtask 3: Create packing list
+Description: Compile a comprehensive list of items needed for the two-day trip, categorized by clothing, toiletries, electronics, and miscellaneous essentials.
+Completion criteria: Packing list is complete and printed or saved digitally.
+Estimated minutes: 30
+Resources: []
+
+Subtask 4: Draft budget
+Description: Estimate total trip costs including transportation, accommodation, meals, activities, and contingency, and record them in a simple budget sheet.
+Completion criteria: Budget sheet is finalized and shows total projected cost.
+Estimated minutes: 30
+Resources: []
+
+Subtask 5: Finalize trip checklist
+Description: Review all confirmations, packing list, and budget; create a final checklist to ensure nothing is missed before departure.
+Completion criteria: Trip checklist is completed and reviewed.
+Estimated minutes: 15
+Resources: []
+
+TEST-03 | Learning task | SUCCESS
+Status: READY
+Message: Task breakdown ready.
+
+Subtask 1: Define learning objectives for JavaScript fundamentals
+Description: Identify key topics: variables, data types, functions, arrays, objects, conditions, loops, and write clear learning objectives for each.
+Completion criteria: A written list of objectives for each core concept.
+Estimated minutes: 30
+Resources: []
+
+Subtask 2: Create a step‑by‑step learning sequence
+Description: Arrange the core topics in a logical order, decide approximate time per topic, and outline hands‑on activities for each.
+Completion criteria: A documented sequence with time allocations and activity descriptions.
+Estimated minutes: 45
+Resources: []
+
+Subtask 3: Develop hands‑on exercises for each concept
+Description: For each topic, design at least one coding exercise that reinforces the concept and includes expected output or result.
+Completion criteria: A list of exercises with clear instructions and expected results.
+Estimated minutes: 60
+Resources: []
+
+Subtask 4: Compile the learning plan into a document
+Description: Combine objectives, sequence, and exercises into a single, easy‑to‑follow document or slide deck.
+Completion criteria: A finalized plan document ready for use.
+Estimated minutes: 30
+Resources: []
+
+Subtask 5: Review and refine the learning plan
+Description: Check the plan for clarity, pacing, and beginner‑friendliness; adjust as needed and gather feedback.
+Completion criteria: A reviewed plan with any necessary adjustments made.
+Estimated minutes: 20
+Resources: []
+
+TEST-04 | Software development task | SUCCESS
+Status: READY
+Message: User authentication implemented successfully.
+
+Subtask 1: Create Users Table
+Description: Define and create a PostgreSQL table to store user credentials, including id, email, password_hash, created_at, and updated_at columns.
+Completion criteria: The users table exists in the database and can store user records.
+Estimated minutes: 30
+Resources: []
+
+Subtask 2: Implement Input Validation
+Description: Add server-side validation for registration and login inputs, ensuring email format and password strength using a validation library.
+Completion criteria: All registration and login routes reject invalid input with appropriate error responses.
+Estimated minutes: 45
+Resources: []
+
+Subtask 3: Implement Password Hashing
+Description: Use bcrypt to hash passwords before storing them in the database, and to compare hashes during login.
+Completion criteria: Passwords are stored hashed, and login verifies hashed passwords correctly.
+Estimated minutes: 30
+Resources: []
+
+Subtask 4: Create Registration Endpoint
+Description: Implement POST /api/auth/register to accept email and password, validate input, hash password, store user, and return success response.
+Completion criteria: A new user can register successfully and receives a confirmation response.
+Estimated minutes: 60
+Resources: []
+
+Subtask 5: Create Login Endpoint
+Description: Implement POST /api/auth/login to authenticate users, generate a JWT token, and return it in the response.
+Completion criteria: A registered user can log in and receive a valid JWT token.
+Estimated minutes: 60
+Resources: []
+
+Subtask 6: Write Unit Tests
+Description: Develop tests for registration and login endpoints, covering success and failure cases, using Jest and supertest.
+Completion criteria: All tests pass, confirming correct behavior of authentication flows.
+Estimated minutes: 60
+Resources: []
+
+TEST-05 | Project planning task | FAILED
+Error: Groq returned no structured response.
+
+========== provider-comparison-1795977403225.json ==========
+
+========== GEMINI ==========
+
+TEST-01 | Simple personal task | SUCCESS
+Status: READY
+Message: Task breakdown generated successfully for organizing a study desk.
+
+Subtask 1: Clear off the entire desk
+Description: Remove all items from the desk surface completely, placing them temporarily on the floor or a nearby bed so you start with a completely blank slate.
+Completion criteria: The desk surface is entirely empty and wiped clean of dust or debris.
+Estimated minutes: 10
+Resources: []
+
+Subtask 2: Sort and purge items
+Description: Go through all the items removed from the desk. Throw away trash, recycle old papers, and put items that belong elsewhere in their proper rooms.
+Completion criteria: Only items necessary or useful for studying remain in your pile for the desk.
+Estimated minutes: 15
+Resources: []
+
+Subtask 3: Arrange essential study tools
+Description: Place your computer, lamp, notebooks, and writing utensils back onto the desk in an ergonomic and organized arrangement, ensuring frequently used items are within easy reach.
+Completion criteria: All necessary study supplies are neatly arranged on the desk with comfortable clearance for studying.
+Estimated minutes: 15
+Resources: []
+
+TEST-02 | Multi-step practical task | SUCCESS
+Status: READY
+Message: The task breakdown for preparing a weekend trip has been successfully generated.
+
+Subtask 1: Set Destination and Basic Budget
+Description: Choose the weekend trip destination and create a simple budget covering transportation, accommodation, food, and activities.
+Completion criteria: A destination is chosen and a written budget with estimated total expenses is completed.
+Estimated minutes: 30
+Resources: []
+
+Subtask 2: Book Travel and Accommodation
+Description: Reserve transportation (such as train, bus, or rental car) and secure a place to stay for the two-day trip.
+Completion criteria: Booking confirmations and receipts for both travel and accommodation are received and saved.
+Estimated minutes: 45
+Resources: []
+
+Subtask 3: Create Packing List and Pack
+Description: List essential clothing, toiletries, chargers, and documents needed for a two-day trip, then gather and pack them.
+Completion criteria: All items on the packing list are placed inside the luggage and checked off.
+Estimated minutes: 45
+Resources: []
+
+TEST-03 | Learning task | SUCCESS
+Status: READY
+Message: Successfully generated a hands-on learning plan for JavaScript fundamentals tailored for a beginner.
+
+Subtask 1: Master Variables and Data Types
+Description: Learn the basics of declaring variables using let, const, and var, and explore primitive data types including strings, numbers, booleans, null, and undefined. Write a script that declares various types and logs them to the console.
+Completion criteria: A JavaScript file exists with working examples of different variable declarations and primitive data types, running successfully without syntax errors.
+Estimated minutes: 45
+Resources: []
+
+Subtask 2: Practice Conditions and Loops
+Description: Learn how to control program flow using if-else statements, switch statements, and loops like for and while. Write code that evaluates conditions and iterates over a sequence of numbers.
+Completion criteria: Code written that successfully uses conditional statements to branch logic and a loop to perform a repetitive operation with observable console outputs.
+Estimated minutes: 60
+Resources: []
+
+Subtask 3: Build Functions
+Description: Learn how to define and invoke functions, pass parameters, and return values using both standard function declarations and arrow functions.
+Completion criteria: Create at least three reusable functions that take inputs, perform operations, and return expected calculated outputs, tested via the console.
+Estimated minutes: 60
+Resources: []
+
+Subtask 4: Explore Arrays and Objects
+Description: Learn how to store collections of data using arrays and structured data using objects. Practice adding, updating, and retrieving items using common array methods (like push, pop, map) and object property access.
+Completion criteria: A script containing an array of objects representing a simple list (like items in a shopping cart), with code that iterates through them and accesses specific properties.
+Estimated minutes: 75
+Resources: []
+
+TEST-04 | Software development task | SUCCESS
+Status: READY
+Message: The user authentication feature has been successfully broken down into practical subtasks based on the Node.js and PostgreSQL stack.
+
+Subtask 1: Create Database Schema
+Description: Design and create the users table in PostgreSQL with necessary fields such as id, email, password_hash, and timestamps.
+Completion criteria: The users table exists in the PostgreSQL database and can successfully store user records.
+Estimated minutes: 30
+Resources: []
+
+Subtask 2: Implement User Registration
+Description: Build the registration endpoint in Node.js with input validation, secure password hashing, and database insertion for new users.
+Completion criteria: A POST request to the registration route successfully validates input, hashes the password, saves the user to PostgreSQL, and returns a success response.
+Estimated minutes: 60
+Resources: []
+
+Subtask 3: Implement User Login and Authentication
+Description: Build the login endpoint that verifies user credentials against the database, checks the hashed password, and issues an authentication session or token.
+Completion criteria: A POST request to the login route with valid credentials authenticates the user and returns an appropriate session or token, while invalid credentials return an error.
+Estimated minutes: 60
+Resources: []
+
+Subtask 4: Add Error Handling and Input Validation
+Description: Ensure robust error handling for edge cases such as duplicate email registrations, missing fields, and incorrect login attempts across both endpoints.
+Completion criteria: All validation and server errors return clear, standardized error messages with appropriate HTTP status codes.
+Estimated minutes: 45
+Resources: []
+
+Subtask 5: Test Authentication Endpoints
+Description: Write and execute tests for both registration and login flows to verify successful paths, validation failures, and authentication errors.
+Completion criteria: Automated or manual tests cover registration, login success, invalid passwords, and duplicate user scenarios, all passing successfully.
+Estimated minutes: 45
+Resources: []
+
+TEST-05 | Project planning task | SUCCESS
+Status: READY
+Message: Task breakdown generated successfully for the team To-Do application.
+
+Subtask 1: Database Schema Design and Setup
+Description: Design and create the PostgreSQL database schema for users and tasks, establishing necessary relations such as task ownership and assignment for the team application.
+Completion criteria: Tables for users and tasks are successfully created in PostgreSQL with proper foreign key constraints and indexes.
+Estimated minutes: 60
+Resources: []
+
+Subtask 2: Backend API and Authentication Implementation
+Description: Build the Node.js backend endpoints for user registration, login, and CRUD operations for tasks, incorporating secure password hashing and token-based authentication.
+Completion criteria: Authentication and task management endpoints are fully functional and testable via an API client.
+Estimated minutes: 180
+Resources: []
+
+Subtask 3: Angular Frontend Setup and Services
+Description: Initialize the Angular application structure, configure routing, and create HTTP services to connect the frontend with the Node.js backend authentication and task APIs.
+Completion criteria: Angular application successfully communicates with the backend for user login and token management.
+Estimated minutes: 120
+Resources: []
+
+Subtask 4: Task Management UI and Status Tracking
+Description: Build Angular components for viewing, creating, editing, deleting, and filtering tasks by status and due dates, reflecting a team-oriented workspace.
+Completion criteria: Users can successfully perform all task CRUD operations and filter by status through the Angular user interface.
+Estimated minutes: 180
+Resources: []
+
+Subtask 5: End-to-End Testing and Integration
+Description: Perform comprehensive testing of the full-stack application from authentication flow to task completion status updates to ensure smooth team collaboration functionality.
+Completion criteria: All core user workflows operate correctly from end to end without critical bugs.
+Estimated minutes: 90
+Resources: []
+
+========== GROQ ==========
+
+TEST-01 | Simple personal task | SUCCESS
+Status: READY
+Message: Task breakdown ready.
+
+Subtask 1: Gather cleaning supplies
+Description: Collect a trash bag, microfiber cloth, paper towels, and a mild cleaning solution.
+Completion criteria: All cleaning supplies are gathered and ready for use.
+Estimated minutes: 10
+Resources: []
+
+Subtask 2: Clear desk surface
+Description: Remove all items from the desk and place them in a temporary box or bag for sorting.
+Completion criteria: Desk surface is completely empty.
+Estimated minutes: 15
+Resources: []
+
+Subtask 3: Clean desk surface
+Description: Wipe the desk with the microfiber cloth and cleaning solution, then dry with paper towels to remove dust and smudges.
+Completion criteria: Desk surface is visibly clean and free of dust.
+Estimated minutes: 10
+Resources: []
+
+Subtask 4: Organize items
+Description: Sort items into categories (stationery, electronics, documents) and place them in designated organizers or drawers.
+Completion criteria: All items are placed in their appropriate spots, and the desk looks organized.
+Estimated minutes: 20
+Resources: []
+
+TEST-02 | Multi-step practical task | SUCCESS
+Status: READY
+Message: Task breakdown ready.
+
+Subtask 1: Define trip details
+Description: Decide destination, travel dates, and duration.
+Completion criteria: Destination, departure and return dates recorded.
+Estimated minutes: 15
+Resources: []
+
+Subtask 2: Book transportation
+Description: Search and book flights, trains, or car rental for the chosen dates.
+Completion criteria: Ticket or reservation confirmation received.
+Estimated minutes: 30
+Resources: []
+
+Subtask 3: Reserve accommodation
+Description: Find and book a suitable hotel or Airbnb for the two nights.
+Completion criteria: Accommodation confirmation email received.
+Estimated minutes: 20
+Resources: []
+
+Subtask 4: Create packing list
+Description: List essential items for a two-day trip based on weather and activities.
+Completion criteria: Packing list completed and printed or saved.
+Estimated minutes: 10
+Resources: []
+
+Subtask 5: Draft budget
+Description: Estimate costs for transport, accommodation, meals, and activities.
+Completion criteria: Budget spreadsheet or list finalized.
+Estimated minutes: 15
+Resources: []
+
+Subtask 6: Confirm all reservations
+Description: Verify all bookings and keep copies.
+Completion criteria: All confirmations stored and accessible.
+Estimated minutes: 10
+Resources: []
+
+TEST-03 | Learning task | SUCCESS
+Status: READY
+Message: Here is a concise learning plan with hands‑on activities tailored for a beginner.
+
+Subtask 1: Set up a JavaScript development environment
+Description: Install Node.js and a code editor (e.g., VS Code). Verify installation by running a simple "Hello, World!" script.
+Completion criteria: Node.js and VS Code are installed, and a "Hello, World!" script runs without errors.
+Estimated minutes: 30
+Resources: []
+
+Subtask 2: Learn variables and data types
+Description: Study JavaScript variable declarations (var, let, const) and data types (number, string, boolean, null, undefined, object, symbol). Write small snippets to declare variables and log their types.
+Completion criteria: Create a script that declares variables of each type and logs their values and typeof results.
+Estimated minutes: 45
+Resources: []
+
+Subtask 3: Learn functions
+Description: Understand function declarations, expressions, arrow functions, parameters, return values. Write functions that perform simple calculations.
+Completion criteria: Create a script with at least three functions demonstrating different syntax and call them with test arguments.
+Estimated minutes: 45
+Resources: []
+
+Subtask 4: Learn arrays and objects
+Description: Explore array creation, indexing, methods, and object literals, property access, and iteration. Manipulate data structures.
+Completion criteria: Create a script that builds an array of objects, iterates over it, and logs each object's properties.
+Estimated minutes: 60
+Resources: []
+
+Subtask 5: Learn conditions and loops
+Description: Study if/else, switch, for, while, for...of loops. Apply them to control flow.
+Completion criteria: Write a script that uses a loop to iterate over an array and uses conditional logic to filter values.
+Estimated minutes: 45
+Resources: []
+
+Subtask 6: Build a simple calculator
+Description: Apply all concepts to build a command-line calculator that accepts two numbers and an operator, then outputs the result.
+Completion criteria: The calculator runs, accepts user input via readline, performs operations, and displays correct results.
+Estimated minutes: 60
+Resources: []
+
+TEST-04 | Software development task | SUCCESS
+Status: READY
+Message: Task breakdown ready.
+
+Subtask 1: Create users table schema
+Description: Define and create a PostgreSQL table to store user credentials, including id, email, password_hash, created_at, and updated_at. Use a migration script to apply the schema.
+Completion criteria: Migration script is ready and the users table exists in the database with the specified columns.
+Estimated minutes: 30
+Resources: []
+
+Subtask 2: Implement input validation middleware
+Description: Add validation for registration and login requests using a validation library (e.g., express-validator). Ensure email format, password strength, and required fields are checked.
+Completion criteria: Validation middleware correctly rejects invalid input and passes valid requests to the next handler.
+Estimated minutes: 20
+Resources: []
+
+Subtask 3: Hash passwords before storage
+Description: Integrate bcrypt to hash user passwords during registration. Store only the hash in the database and never the plaintext password.
+Completion criteria: Passwords are hashed and stored; plaintext passwords are never persisted.
+Estimated minutes: 15
+Resources: []
+
+Subtask 4: Build authentication endpoints
+Description: Create /register and /login routes. On registration, validate input, hash password, and insert user. On login, verify credentials and issue a JWT token. Use environment variables for secret keys.
+Completion criteria: Endpoints respond with appropriate status codes, store users, and return a valid JWT on successful login.
+Estimated minutes: 45
+Resources: []
+
+Subtask 5: Add centralized error handling
+Description: Implement Express error-handling middleware to return consistent JSON error responses for validation failures, authentication errors, and server issues.
+Completion criteria: All errors produce standardized JSON responses with proper HTTP status codes.
+Estimated minutes: 15
+Resources: []
+
+Subtask 6: Write unit and integration tests
+Description: Use Jest and Supertest to test registration and login flows, validation, password hashing, and error handling. Ensure coverage of success and failure cases.
+Completion criteria: All tests pass and cover key scenarios.
+Estimated minutes: 60
+Resources: []
+
+TEST-05 | Project planning task | SUCCESS
+Status: READY
+Message: Task breakdown generated successfully.
+
+Subtask 1: Design Backend API and Database Schema
+Description: Define RESTful endpoints for task CRUD, status updates, due dates, and user authentication. Create PostgreSQL tables for users and tasks, including fields for status and due dates, and set up necessary relationships and indexes.
+Completion criteria: API specification documented and database schema created in PostgreSQL, ready for implementation.
+Estimated minutes: 60
+Resources: []
+
+Subtask 2: Implement Backend Logic with Express and JWT
+Description: Set up an Express server, implement authentication routes (register, login) using JWT, and create CRUD routes for tasks. Include validation, error handling, and middleware to protect task routes for authenticated users.
+Completion criteria: All backend endpoints respond correctly to test requests (e.g., via Postman), JWT authentication works, and data is persisted in PostgreSQL.
+Estimated minutes: 120
+Resources: []
+
+Subtask 3: Create Angular App Skeleton and Routing
+Description: Generate a new Angular project, configure routing, and create placeholder components for login, registration, task list, and task form. Set up Angular services for API communication and a basic state management strategy.
+Completion criteria: Angular application compiles, navigation between routes works, and services are wired to the backend endpoints.
+Estimated minutes: 90
+Resources: []
+
+Subtask 4: Implement Task CRUD, Status, and Due Date UI
+Description: Build forms and lists for creating, editing, and deleting tasks. Add a status dropdown and a date picker for due dates. Connect the UI to the backend services and ensure real‑time updates in the task list.
+Completion criteria: Users can create a task with title, description, status, and due date; edit and delete tasks; and see changes reflected immediately.
+Estimated minutes: 120
+Resources: []
+
+Subtask 5: Integrate Authentication and Protect Routes
+Description: Implement login and registration components, store JWT in localStorage, create route guards to restrict access to task features, and handle token expiration. Ensure that only authenticated users can view or modify tasks.
+Completion criteria: Unauthenticated users are redirected to login, authenticated users can access all task features, and JWT is validated on each protected request.
+Estimated minutes: 90
+Resources: []
