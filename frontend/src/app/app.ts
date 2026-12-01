@@ -1,3 +1,4 @@
+import { AiPriorityComponent } from './ai-priority.component';
 import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -29,7 +30,7 @@ export interface DueNotice {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, AiPriorityComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
     host: {
@@ -203,6 +204,7 @@ export class App implements OnInit {
     const nextMode = !this.isDarkMode();
     this.isDarkMode.set(nextMode);
     localStorage.setItem('theme', nextMode ? 'dark' : 'light');
+    document.body.classList.toggle('dark', nextMode);
   }
   // LOGIN
   login(): void {
@@ -214,6 +216,7 @@ export class App implements OnInit {
     this.authError.set('');
     this.isAuthenticating.set(true);
 
+    
     this.authService.login(
       this.loginEmail.trim(),
       this.loginPassword

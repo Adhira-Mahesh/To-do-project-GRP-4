@@ -1,0 +1,30 @@
+<div class="ai-box">
+<button (click)="generate('gemini')" [disabled]="loading">Generate with Gemini</button>
+<button (click)="generate('grok')" [disabled]="loading">Generate with Grok</button>
+
+<p *ngIf="loading">Thinking...</p>
+<p *ngIf="error" class="error">{{ error }}</p>
+<h4 class="error">Overdue</h4>
+
+<div *ngIf="data">
+  <h3>Focus on these first ({{ data.provider }})</h3>
+  <ol>
+    <li *ngFor="let t of data.result.top_tasks">
+      <strong>{{ t.title }}</strong> {{ t.reason }}
+    </li>
+  </ol>
+
+  <div *ngIf="data.result.overdue.length">
+    <h4 style="color:red">Overdue</h4>
+    <ul><li *ngFor="let t of data.result.overdue">{{ t.title }}</li></ul>
+  </div>
+
+  <div *ngIf="data.result.warnings.length">
+    <h4>Warnings</h4>
+    <ul><li *ngFor="let w of data.result.warnings">{{ w }}</li></ul>
+  </div>
+
+  <p><em>Tip: {{ data.result.tip }}</em></p>
+  <small>Response time: {{ data.seconds }}s</small>
+</div>
+</div>
