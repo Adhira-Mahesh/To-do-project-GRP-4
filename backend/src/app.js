@@ -5,8 +5,8 @@ import db from './database/knex.js';
 import taskRoutes from './routes/taskRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
-import aiRoutes from './routes/ai.routes.js';
-
+import priorityAiRoutes from './routes/ai.routes.js';
+import taskBreakdownAiRoutes from './routes/aiRoutes.js';
 
 export async function buildApp(opts = {}) {
   const app = Fastify({
@@ -69,7 +69,10 @@ export async function buildApp(opts = {}) {
 
   await app.register(authRoutes, { prefix: '/api/auth' });
   await app.register(taskRoutes, { prefix: '/api/tasks' });
-    await app.register(aiRoutes, { prefix: '/api' });
+  await app.register(priorityAiRoutes, { prefix: '/api' });
+  await app.register(taskBreakdownAiRoutes, { prefix: '/api/ai' });
+
+  // Register Admin REST API routes under /api/admin
   await app.register(adminRoutes, { prefix: '/api/admin' });
 
   app.get('/api/health', async (request, reply) => {

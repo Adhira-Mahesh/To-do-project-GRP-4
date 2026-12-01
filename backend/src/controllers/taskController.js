@@ -1,33 +1,131 @@
+
 import db from '../database/knex.js';
 
 /**
- * Resolves the authenticated user from the request (set by fastify.authenticate).
+ * Resolve the authenticated user.
  */
 async function getAuthenticatedUser(request) {
   const rawAuth = request.user || request.authUser || request.session?.user || null;
   const authUser = rawAuth?.user || rawAuth;
 
-  if (!authUser) {
-    return null;
-  }
+  if (!authUser) return null;
 
   const userId = authUser.id ?? authUser.userId ?? authUser.sub;
 
-  if (!userId) {
-    console.warn('Authenticated user object missing id:', authUser);
-    return null;
-  }
+  if (!userId) return null;
 
-  const user = await db('users')
+  return db('users')
     .select('id')
     .where('id', userId)
     .first();
-
-  return user || null;
 }
 
 /**
- * CREATE a new task for the logged-in user.
+ * Fetch subtasks for a task.
+ */
+async function getSubtasks(taskId, trx = db) {
+  const subtasks = await trx('task_subtasks')
+    .select('*')
+    .where('task_id', taskId)
+    .orderBy('position', 'asc')
+    .orderBy('created_at', 'asc');
+
+  return subtasks.map(subtask => ({
+    ...subtask,
+    resources: subtask.resources || []
+  }));
+}
+
+/**
+ * Save a task's subtasks.
+ * Existing subtasks are matched by ID to preserve their completion status.
+ */
+async function saveSubtasks(taskId, subtasks, trx) {
+  if (!Array.isArray(subtasks)) return;
+
+  const existing = await trx('task_subtasks')
+    .select('id', 'status')
+    .where('task_id', taskId);
+
+  const existingById = new Map(
+    existing.map(item => [item.id, item])
+  );
+
+  const retainedIds = [];
+
+  for (let index = 0; index < subtasks.length; index++) {
+    const subtask = subtasks[index];
+    const existingSubtask = subtask.id
+      ? existingById.get(subtask.id)
+      : null;
+
+    const values = {
+      title: subtask.title.trim(),
+      description: subtask.description ?? null,
+      status: subtask.status ?? existingSubtask?.status ?? 'pending',
+      position: subtask.position ?? index,
+      estimated_minutes: subtask.estimated_minutes ?? null,
+      completion_criteria: subtask.completion_criteria ?? null,
+      resources: JSON.stringify(subtask.resources || []),
+      updated_at: trx.fn.now()
+    };
+
+    if (existingSubtask) {
+      await trx('task_subtasks')
+        .where({ id: existingSubtask.id, task_id: taskId })
+        .update(values);
+
+      retainedIds.push(existingSubtask.id);
+    } else {
+      const [created] = await trx('task_subtasks')
+        .insert({ task_id: taskId, ...values })
+        .returning('id');
+
+      retainedIds.push(created.id);
+    }
+  }
+
+  // Remove subtasks that were explicitly removed during editing.
+  await trx('task_subtasks')
+    .where({ task_id: taskId })
+    .whereNotIn('id', retainedIds.length ? retainedIds : ['00000000-0000-0000-0000-000000000000'])
+    .del();
+}
+
+/**
+ * Attach subtasks to a list of tasks.
+ */
+async function attachSubtasks(tasks) {
+  if (!tasks.length) return tasks;
+
+  const taskIds = tasks.map(task => task.id);
+
+  const subtasks = await db('task_subtasks')
+    .select('*')
+    .whereIn('task_id', taskIds)
+    .orderBy('position', 'asc');
+
+  const grouped = new Map();
+
+  for (const subtask of subtasks) {
+    if (!grouped.has(subtask.task_id)) {
+      grouped.set(subtask.task_id, []);
+    }
+
+    grouped.get(subtask.task_id).push({
+      ...subtask,
+      resources: subtask.resources || []
+    });
+  }
+
+  return tasks.map(task => ({
+    ...task,
+    subtasks: grouped.get(task.id) || []
+  }));
+}
+
+/**
+ * CREATE task.
  * POST /api/tasks
  */
 export async function createTask(request, reply) {
@@ -40,7 +138,14 @@ export async function createTask(request, reply) {
     });
   }
 
-  const { title, description = null, status = 'pending', priority = 'medium', due_date = null } = request.body || {};
+  const {
+    title,
+    description = null,
+    status = 'pending',
+    priority = 'medium',
+    due_date = null,
+    subtasks = []
+  } = request.body || {};
 
   if (!title || typeof title !== 'string' || !title.trim()) {
     return reply.code(400).send({
@@ -50,16 +155,24 @@ export async function createTask(request, reply) {
   }
 
   try {
-    const [createdTask] = await db('tasks')
-      .insert({
-        user_id: currentUser.id,
-        title: title.trim(),
-        description,
-        status,
-        priority,
-        due_date
-      })
-      .returning(['id', 'title', 'description', 'status', 'priority', 'due_date']);
+    const createdTask = await db.transaction(async trx => {
+      const [task] = await trx('tasks')
+        .insert({
+          user_id: currentUser.id,
+          title: title.trim(),
+          description,
+          status,
+          priority,
+          due_date
+        })
+        .returning('*');
+
+      await saveSubtasks(task.id, subtasks, trx);
+
+      const savedSubtasks = await getSubtasks(task.id, trx);
+
+      return { ...task, subtasks: savedSubtasks };
+    });
 
     return reply.code(201).send({
       success: true,
@@ -69,6 +182,7 @@ export async function createTask(request, reply) {
   } catch (error) {
     console.error('createTask error:', error);
     request.log?.error(error);
+
     return reply.code(500).send({
       success: false,
       message: 'Failed to create task.',
@@ -78,7 +192,7 @@ export async function createTask(request, reply) {
 }
 
 /**
- * READ all tasks belonging to the logged-in user (with optional status/priority filters).
+ * READ all tasks.
  * GET /api/tasks
  */
 export async function getTasks(request, reply) {
@@ -98,24 +212,21 @@ export async function getTasks(request, reply) {
       .select('*')
       .where('user_id', currentUser.id);
 
-    if (status) {
-      query = query.where('status', status);
-    }
+    if (status) query = query.where('status', status);
+    if (priority) query = query.where('priority', priority);
 
-    if (priority) {
-      query = query.where('priority', priority);
-    }
-
-    const tasks = await query;
+    const tasks = await query.orderBy('created_at', 'desc');
+    const tasksWithSubtasks = await attachSubtasks(tasks);
 
     return reply.code(200).send({
       success: true,
-      total: tasks.length,
-      data: tasks
+      total: tasksWithSubtasks.length,
+      data: tasksWithSubtasks
     });
   } catch (error) {
     console.error('getTasks error:', error);
     request.log?.error(error);
+
     return reply.code(500).send({
       success: false,
       message: 'Failed to fetch tasks.',
@@ -125,7 +236,7 @@ export async function getTasks(request, reply) {
 }
 
 /**
- * READ the logged-in user's due and overdue tasks.
+ * READ due and overdue tasks.
  * GET /api/tasks/due
  */
 export async function getDueTasks(request, reply) {
@@ -138,8 +249,6 @@ export async function getDueTasks(request, reply) {
     });
   }
 
-  const FINISHED_STATUS = 'completed';
-
   try {
     const tasks = await db('tasks')
       .select(
@@ -147,17 +256,17 @@ export async function getDueTasks(request, reply) {
         db.raw('(due_date::date < CURRENT_DATE) as is_overdue')
       )
       .where('user_id', currentUser.id)
-      .whereNot('status', FINISHED_STATUS)
-      .whereNotNull('due_date')
-      .whereRaw('due_date::date <= CURRENT_DATE')
-      .orderBy('due_date', 'asc');
+      .whereNot('status', 'completed')
+      .orderByRaw('due_date ASC NULLS LAST');
 
-    const normalizedTasks = tasks.map((task) => ({
+    const tasksWithSubtasks = await attachSubtasks(tasks);
+
+    const normalizedTasks = tasksWithSubtasks.map(task => ({
       ...task,
       is_overdue: Boolean(task.is_overdue)
     }));
 
-    const overdueCount = normalizedTasks.filter((t) => t.is_overdue).length;
+    const overdueCount = normalizedTasks.filter(task => task.is_overdue).length;
 
     return reply.code(200).send({
       success: true,
@@ -169,6 +278,7 @@ export async function getDueTasks(request, reply) {
   } catch (error) {
     console.error('getDueTasks error:', error);
     request.log?.error(error);
+
     return reply.code(500).send({
       success: false,
       message: 'Failed to fetch due tasks.',
@@ -178,7 +288,7 @@ export async function getDueTasks(request, reply) {
 }
 
 /**
- * READ a single task by ID for the logged-in user.
+ * READ one task.
  * GET /api/tasks/:id
  */
 export async function getTaskById(request, reply) {
@@ -193,20 +303,10 @@ export async function getTaskById(request, reply) {
 
   const { id } = request.params || {};
 
-  if (!id) {
-    return reply.code(400).send({
-      success: false,
-      message: 'Task ID is required.'
-    });
-  }
-
   try {
     const task = await db('tasks')
       .select('*')
-      .where({
-        id,
-        user_id: currentUser.id
-      })
+      .where({ id, user_id: currentUser.id })
       .first();
 
     if (!task) {
@@ -216,13 +316,16 @@ export async function getTaskById(request, reply) {
       });
     }
 
+    const subtasks = await getSubtasks(task.id);
+
     return reply.code(200).send({
       success: true,
-      data: task
+      data: { ...task, subtasks }
     });
   } catch (error) {
     console.error('getTaskById error:', error);
     request.log?.error(error);
+
     return reply.code(500).send({
       success: false,
       message: 'Failed to fetch task.',
@@ -232,8 +335,8 @@ export async function getTaskById(request, reply) {
 }
 
 /**
- * UPDATE an existing task belonging to the logged-in user.
- * PUT / PATCH /api/tasks/:id
+ * UPDATE task.
+ * PUT /api/tasks/:id
  */
 export async function updateTask(request, reply) {
   const currentUser = await getAuthenticatedUser(request);
@@ -246,15 +349,15 @@ export async function updateTask(request, reply) {
   }
 
   const { id } = request.params || {};
+  const {
+    title,
+    description,
+    status,
+    priority,
+    due_date,
+    subtasks
+  } = request.body || {};
 
-  if (!id) {
-    return reply.code(400).send({
-      success: false,
-      message: 'Task ID is required.'
-    });
-  }
-
-  const { title, description, status, priority, due_date } = request.body || {};
   const updates = {};
 
   if (title !== undefined) {
@@ -272,7 +375,7 @@ export async function updateTask(request, reply) {
   if (priority !== undefined) updates.priority = priority;
   if (due_date !== undefined) updates.due_date = due_date;
 
-  if (Object.keys(updates).length === 0) {
+  if (Object.keys(updates).length === 0 && subtasks === undefined) {
     return reply.code(400).send({
       success: false,
       message: 'At least one field is required to update.'
@@ -280,13 +383,30 @@ export async function updateTask(request, reply) {
   }
 
   try {
-    const [updatedTask] = await db('tasks')
-      .where({
-        id,
-        user_id: currentUser.id
-      })
-      .update(updates)
-      .returning('*');
+    const updatedTask = await db.transaction(async trx => {
+      if (Object.keys(updates).length) {
+        const [updated] = await trx('tasks')
+          .where({ id, user_id: currentUser.id })
+          .update({ ...updates, updated_at: trx.fn.now() })
+          .returning('*');
+
+        if (!updated) return null;
+      }
+
+      const task = await trx('tasks')
+        .where({ id, user_id: currentUser.id })
+        .first();
+
+      if (!task) return null;
+
+      if (subtasks !== undefined) {
+        await saveSubtasks(id, subtasks, trx);
+      }
+
+      const savedSubtasks = await getSubtasks(id, trx);
+
+      return { ...task, subtasks: savedSubtasks };
+    });
 
     if (!updatedTask) {
       return reply.code(404).send({
@@ -303,6 +423,7 @@ export async function updateTask(request, reply) {
   } catch (error) {
     console.error('updateTask error:', error);
     request.log?.error(error);
+
     return reply.code(500).send({
       success: false,
       message: 'Failed to update task.',
@@ -312,7 +433,7 @@ export async function updateTask(request, reply) {
 }
 
 /**
- * DELETE a task belonging to the logged-in user.
+ * DELETE task.
  * DELETE /api/tasks/:id
  */
 export async function deleteTask(request, reply) {
@@ -327,22 +448,12 @@ export async function deleteTask(request, reply) {
 
   const { id } = request.params || {};
 
-  if (!id) {
-    return reply.code(400).send({
-      success: false,
-      message: 'Task ID is required.'
-    });
-  }
-
   try {
     const deletedCount = await db('tasks')
-      .where({
-        id,
-        user_id: currentUser.id
-      })
+      .where({ id, user_id: currentUser.id })
       .del();
 
-    if (deletedCount === 0) {
+    if (!deletedCount) {
       return reply.code(404).send({
         success: false,
         message: 'Task not found.'
@@ -356,6 +467,7 @@ export async function deleteTask(request, reply) {
   } catch (error) {
     console.error('deleteTask error:', error);
     request.log?.error(error);
+
     return reply.code(500).send({
       success: false,
       message: 'Failed to delete task.',

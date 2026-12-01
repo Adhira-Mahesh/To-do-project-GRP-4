@@ -2,7 +2,7 @@ import OpenAI from "openai";
 
 export async function askGrok(prompt) {
   const client = new OpenAI({
-    apiKey: process.env.GROK_API_KEY,
+    apiKey: process.env.GROQ_API_KEY,
     baseURL: "https://api.groq.com/openai/v1",
   });
   const response = await client.chat.completions.create({
