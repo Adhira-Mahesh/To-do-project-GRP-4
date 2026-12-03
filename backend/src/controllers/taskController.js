@@ -1,5 +1,6 @@
 
 import db from '../database/knex.js';
+import { getBlockingDependencies } from '../services/taskDependency.service.js';
 
 /**
  * Resolve the authenticated user.
@@ -384,6 +385,24 @@ export async function updateTask(request, reply) {
 
   try {
     const updatedTask = await db.transaction(async trx => {
+      const existingTask = await trx('tasks')
+        .select('id')
+        .where({ id, user_id: currentUser.id })
+        .first();
+
+      if (!existingTask) return null;
+
+      if (status === 'completed') {
+        const blockers = await getBlockingDependencies(id, trx);
+
+        if (blockers.length > 0) {
+          return {
+            dependencyBlocked: true,
+            blockedBy: blockers
+          };
+        }
+      }
+
       if (Object.keys(updates).length) {
         const [updated] = await trx('tasks')
           .where({ id, user_id: currentUser.id })
@@ -408,6 +427,13 @@ export async function updateTask(request, reply) {
       return { ...task, subtasks: savedSubtasks };
     });
 
+    if (updatedTask?.dependencyBlocked) {
+      return reply.code(409).send({
+        success: false,
+        message: 'This task cannot be completed because prerequisite tasks are still pending.',
+        blocked_by: updatedTask.blockedBy
+      });
+    }
     if (!updatedTask) {
       return reply.code(404).send({
         success: false,
