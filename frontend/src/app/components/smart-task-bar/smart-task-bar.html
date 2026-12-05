@@ -1,0 +1,180 @@
+<section class="smart-bar" aria-label="Smart Task Creation">
+  <div class="smart-bar__header">
+    <div class="smart-bar__title-group">
+      <span class="smart-bar__sparkle" aria-hidden="true">✨</span>
+      <div>
+        <h2 class="smart-bar__title">Smart Task Creation</h2>
+        <p class="smart-bar__subtitle">
+          Describe tasks in plain English and benchmark Gemini vs Groq extraction
+        </p>
+      </div>
+    </div>
+
+    <div class="smart-bar__controls">
+      <div class="provider-switch" role="group" aria-label="AI Provider">
+        <button
+          type="button"
+          class="provider-btn"
+          [class.is-active]="providerMode() === 'gemini'"
+          [class.is-gemini]="providerMode() === 'gemini'"
+          (click)="setProviderMode('gemini')"
+        >
+          Gemini
+        </button>
+        <button
+          type="button"
+          class="provider-btn"
+          [class.is-active]="providerMode() === 'groq'"
+          [class.is-groq]="providerMode() === 'groq'"
+          (click)="setProviderMode('groq')"
+        >
+          Groq
+        </button>
+        <button
+          type="button"
+          class="provider-btn"
+          [class.is-active]="providerMode() === 'compare'"
+          [class.is-compare]="providerMode() === 'compare'"
+          (click)="setProviderMode('compare')"
+        >
+          Compare Both
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <form class="smart-form" (ngSubmit)="createTaskWithAi()">
+    <label class="sr-only" for="smart-task-input">Natural language task description</label>
+    <input
+      id="smart-task-input"
+      type="text"
+      class="smart-input"
+      name="smartTaskPrompt"
+      [ngModel]="promptInput()"
+      (ngModelChange)="promptInput.set($event)"
+      placeholder="Remind me to submit the internship report tomorrow at 5 PM, urgent"
+      [disabled]="isLoading()"
+      autocomplete="off"
+    />
+    <button
+      type="submit"
+      class="ai-submit-btn"
+      [disabled]="isLoading() || !promptInput().trim()"
+    >
+      @if (isLoading()) {
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Extracting...</span>
+      } @else {
+        <span>Create Task with AI</span>
+      }
+    </button>
+  </form>
+
+  <div class="example-row">
+    <span class="example-label">Try:</span>
+    @for (example of examplePrompts; track example) {
+      <button
+        type="button"
+        class="example-chip"
+        (click)="useExamplePrompt(example)"
+        [disabled]="isLoading()"
+      >
+        {{ example }}
+      </button>
+    }
+  </div>
+
+  @if (saveError()) {
+    <div class="error-box" role="alert">
+      <p>{{ saveError() }}</p>
+    </div>
+  }
+
+  @if (latestOutcome(); as outcome) {
+    <div class="metrics-panel">
+      <div class="metrics-panel__head">
+        <div class="metrics-badges">
+          <span class="metric-pill">
+            Mode:
+            <strong>
+              {{
+                outcome.mode === 'compare'
+                  ? 'Compare Both'
+                  : outcome.mode === 'gemini'
+                    ? 'Gemini'
+                    : 'Groq'
+              }}
+            </strong>
+          </span>
+
+          @for (res of outcome.results; track res.provider) {
+            <span
+              class="metric-pill"
+              [class.is-gemini]="res.provider === 'gemini'"
+              [class.is-groq]="res.provider === 'groq'"
+              [class.is-error]="!res.ok"
+            >
+              {{ res.providerLabel }} ({{ res.model }}):
+              <strong>{{ formatDuration(res.durationSec) }}</strong>
+              @if (fasterProvider() === res.provider && outcome.mode === 'compare') {
+                <span class="winner-tag">Fastest</span>
+              }
+            </span>
+          }
+
+          @if (speedDeltaLabel(); as delta) {
+            <span class="metric-pill is-compare">{{ delta }}</span>
+          }
+        </div>
+
+        <button type="button" class="btn-ghost" (click)="toggleJsonPreview()">
+          {{ showJsonPreview() ? 'Hide JSON' : 'Show JSON' }}
+        </button>
+      </div>
+
+      <div class="results-grid" [class.is-compare]="outcome.mode === 'compare'">
+        @for (res of outcome.results; track res.provider) {
+          <div class="result-card" [class.is-error]="!res.ok">
+            <div class="result-card__head">
+              <div class="result-card__title">
+                <span
+                  class="provider-dot"
+                  [class.is-gemini]="res.provider === 'gemini'"
+                  [class.is-groq]="res.provider === 'groq'"
+                ></span>
+                <strong>{{ res.providerLabel }}</strong>
+                <span class="model-tag">{{ res.model }}</span>
+              </div>
+
+              <div class="result-card__meta">
+                <span class="speed-badge">{{ formatDuration(res.durationSec) }}</span>
+                @if (res.ok && outcome.appliedProvider === res.provider) {
+                  <span class="applied-badge">Added ({{ res.tasks.length }})</span>
+                } @else if (res.ok && outcome.mode === 'compare') {
+                  <button
+                    type="button"
+                    class="swap-btn"
+                    (click)="applyComparedResult(res)"
+                    [disabled]="isLoading()"
+                  >
+                    Use This Output
+                  </button>
+                }
+              </div>
+            </div>
+
+            @if (!res.ok) {
+              <div class="error-box" role="alert">
+                <p>{{ res.errorMessage }}</p>
+              </div>
+            }
+
+            @if (showJsonPreview() && res.rawJsonPreview) {
+              <pre class="json-preview"><code>{{ res.rawJsonPreview }}</code></pre>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+</section>
