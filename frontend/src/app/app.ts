@@ -1,4 +1,5 @@
 import { AiPriorityComponent } from './ai-priority.component';
+import { SmartTaskBar } from './components/smart-task-bar/smart-task-bar';
 import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -37,7 +38,7 @@ export interface DueNotice {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, AiPriorityComponent],
+  imports: [CommonModule, FormsModule, AiPriorityComponent, SmartTaskBar],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   host: {
@@ -491,6 +492,11 @@ clearSelectedUser(): void {
 }
 
 // LOAD PERSONAL TASKS
+onSmartTasksChanged(): void {
+  this.loadTasks();
+  this.checkDueTasks();
+}
+
 loadTasks(): void {
   this.isLoading.set(true);
   this.errorMessage.set('');

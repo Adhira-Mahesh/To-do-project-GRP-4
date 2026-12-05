@@ -201,6 +201,8 @@
       </button>
     </section>
 
+    <app-smart-task-bar (tasksChanged)="onSmartTasksChanged()" />
+
     <!-- STATISTICS -->
     <section class="stat-grid">
       <article class="stat-card stat-card-total">
@@ -653,6 +655,7 @@
       </button>
     </section>
 
+    <app-smart-task-bar (tasksChanged)="onSmartTasksChanged()" />
 
     <!-- SEARCH AND FILTERS -->
     <section class="task-toolbar">
