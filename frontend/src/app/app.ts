@@ -70,6 +70,7 @@ export class App implements OnInit {
   isDarkMode = signal<boolean>(false);
   filterStatus = signal<'all' | TaskStatus>('all');
   filterPriority = signal<'all' | TaskPriority>('all');
+  filterReadiness = signal<'all' | 'ready' | 'blocked'>('all');
   dueOnlyFilter = signal(false);
   dueTaskIds = signal<string[]>([]);
   searchQuery = signal('');
@@ -82,6 +83,7 @@ export class App implements OnInit {
   isUpdatingSubtask = signal(false);
 
   editingTaskId = signal<string | null>(null);
+  selectedDependsOn = signal<string[]>([]);
   isLoading = signal(false);
   isSaving = signal(false);
   errorMessage = signal('');
@@ -148,6 +150,34 @@ export class App implements OnInit {
   // TASK FORM
   taskForm: Task = this.createEmptyTask();
 
+  availableDependencyOptions = computed(() => {
+    const currentId = this.editingTaskId();
+    const allTasks = this.tasks();
+    if (!currentId) return allTasks.filter(t => !!t.id);
+
+    const downstreamMap = new Map<string, string[]>();
+    for (const t of allTasks) {
+      if (!t.id) continue;
+      for (const dep of t.dependencies || []) {
+        if (!downstreamMap.has(dep.id)) downstreamMap.set(dep.id, []);
+        downstreamMap.get(dep.id)!.push(t.id);
+      }
+    }
+
+    const excluded = new Set<string>([currentId]);
+    const stack = [currentId];
+    while (stack.length > 0) {
+      const node = stack.pop()!;
+      for (const childId of downstreamMap.get(node) || []) {
+        if (!excluded.has(childId)) {
+          excluded.add(childId);
+          stack.push(childId);
+        }
+      }
+    }
+    return allTasks.filter(t => !!t.id && !excluded.has(t.id));
+  });
+
   // USER DASHBOARD STATISTICS
   totalTasks = computed(() => this.tasks().length);
 
@@ -175,6 +205,7 @@ export class App implements OnInit {
   filteredTasks = computed(() => {
     const status = this.filterStatus();
     const priority = this.filterPriority();
+    const readiness = this.filterReadiness();
     const onlyDue = this.dueOnlyFilter();
     const dueIds = this.dueTaskIds();
     const query = this.searchQuery().trim().toLowerCase();
@@ -194,7 +225,9 @@ export class App implements OnInit {
         task.title.toLowerCase().includes(query) ||
         (task.description || '').toLowerCase().includes(query);
 
-      return matchesStatus && matchesPriority && matchesDue && matchesSearch;
+      const blocked = this.isTaskBlocked(task);
+      const matchesReadiness = readiness === 'all' || (readiness === 'blocked' && blocked) || (readiness === 'ready' && !blocked && task.status === 'pending');
+      return matchesStatus && matchesPriority && matchesReadiness && matchesDue && matchesSearch;
     });
   });
 
@@ -225,6 +258,55 @@ export class App implements OnInit {
         this.authService.logout();
         this.isCheckingSession.set(false);
       }
+    });
+  }
+
+  isTaskBlocked(task: Task): boolean {
+    if (task.status === 'completed') return false;
+    if (typeof task.is_blocked === 'boolean') return task.is_blocked;
+    return (task.dependencies || []).some(dep => dep.status !== 'completed');
+  }
+
+  incompleteDependencies(task: Task) {
+    return (task.dependencies || []).filter(dep => dep.status !== 'completed');
+  }
+
+  isDependencySelected(taskId: string): boolean {
+    return this.selectedDependsOn().includes(taskId);
+  }
+
+  toggleDependencySelection(taskId: string): void {
+    this.selectedDependsOn.update(current =>
+      current.includes(taskId)
+        ? current.filter(id => id !== taskId)
+        : [...current, taskId]
+    );
+  }
+
+  removePrerequisite(task: Task, prereqId: string, event: Event): void {
+    event.stopPropagation();
+    if (!task.id) return;
+    const remainingIds = (task.dependencies || [])
+      .map(d => d.id)
+      .filter(id => id !== prereqId);
+
+    this.taskService.updateDependencies(task.id, remainingIds).subscribe({
+      next: () => this.loadTasks(),
+      error: (err: any) => this.errorMessage.set(err?.error?.message || 'Failed to remove dependency.')
+    });
+  }
+
+  removeDependent(blockerTask: Task, dependentId: string, event: Event): void {
+    event.stopPropagation();
+    if (!blockerTask.id) return;
+    const childTask = this.tasks().find(t => t.id === dependentId);
+    const remainingIds = (childTask?.dependencies || [])
+      .map(d => d.id)
+      .filter(id => id !== blockerTask.id);
+
+    this.taskService.updateDependencies(dependentId, remainingIds).subscribe({
+      next: () => this.loadTasks(),
+      error: (err: any) => this.errorMessage.set(err?.error?.message || 'Failed to remove dependency.')
     });
   }
 
@@ -725,6 +807,7 @@ const payload: Partial<Task> = {
     ? `${this.taskForm.due_date.slice(0, 10)}T00:00:00.000Z`
     : null,
   subtasks: this.taskForm.subtasks ?? [],
+      depends_on: this.selectedDependsOn(),
   ...(this.authService.currentUser()?.role === 'admin'
     ? {
       user_id:
@@ -929,6 +1012,7 @@ editTask(task: Task): void {
 
   this.selectedAiProvider.set('gemini');
   this.editingTaskId.set(task.id ?? null);
+    this.selectedDependsOn.set((task.dependencies || []).map(d => d.id));
 
   this.taskForm = {
     ...task,

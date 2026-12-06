@@ -1466,8 +1466,7 @@ body::-webkit-scrollbar-thumb:hover {
     transition-duration: 0.01ms !important;
   }
 }
-/* ==========================================
-   DARK / LIGHT THEME SUPPORT
+/* ===================================   DARK / LIGHT THEME SUPPORT
 ========================================== */
 
 :host {
@@ -1718,6 +1717,60 @@ body::-webkit-scrollbar-thumb:hover {
   color: #94a3b8;
 }
 
+/* TASK DEPENDENCY MANAGEMENT (TASK 4) */
+.badge-blocked { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.badge-ready { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+.task-checkbox:disabled { cursor: not-allowed; opacity: 0.45; }
+.task-dependencies-block { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed rgba(148, 163, 184, 0.35); }
+.dep-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dep-group-label { font-size: 0.76rem; font-weight: 600; color: var(--text-muted); }
+.dep-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 500; }
+.dep-pill-pending { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+.dep-pill-done { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; text-decoration: line-through; }
+.dep-pill-waiting { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.dependency-multiselect { display: flex; flex-direction: column; gap: 6px; max-height: 170px; overflow-y: auto; padding: 8px; border: 1px solid var(--border-color, #cbd5e1); border-radius: 8px; background: var(--bg-secondary, #f8fafc); }
+.dependency-option { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 0.88rem; }
+.dependency-option:hover { background: rgba(99, 102, 241, 0.08); }
+.dependency-option.is-selected { background: rgba(99, 102, 241, 0.14); font-weight: 500; }
+.dependency-option-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dependency-empty-hint { margin: 0; font-size: 0.84rem; color: var(--text-muted); }
+:host(.dark-theme) .badge-blocked { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+:host(.dark-theme) .badge-ready { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); }
+:host(.dark-theme) .dep-pill-pending { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+:host(.dark-theme) .dep-pill-done { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
+:host(.dark-theme) .dep-pill-waiting { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border-color: rgba(59, 130, 246, 0.35); }
+:host(.dark-theme) .dependency-multiselect { background: #1e293b; border-color: #334155; }
+
+.dep-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.dep-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin-left: 2px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.12);
+  color: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+
+  &:hover {
+    background: rgba(220, 38, 38, 0.85);
+    color: #fff;
+    transform: scale(1.1);
+  }
+}
 
 :root {
   --bg: #ffffff;
@@ -1745,8 +1798,7 @@ body.dark app-ai-priority div {
   background: #1e293b !important;
   color: #f1f5f9 !important;
 }
-/* ==========================================
-   TASK DETAILS — CLEAN, INTERACTIVE DESIGN
+/* ===================================   TASK DETAILS — CLEAN, INTERACTIVE DESIGN
 ========================================== */
 
 .task-details-dialog {

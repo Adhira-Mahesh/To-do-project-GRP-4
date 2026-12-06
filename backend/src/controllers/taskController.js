@@ -1,6 +1,10 @@
-
-import db from '../database/knex.js';
-import { getBlockingDependencies } from '../services/taskDependency.service.js';
+﻿import db from '../database/knex.js';
+import {
+  getBlockingDependencies,
+  validateAndReplaceDependencies,
+  assertCanCompleteTask,
+  hydrateTasksWithDependencies
+} from '../services/taskDependency.service.js';
 
 /**
  * Resolve the authenticated user.
@@ -16,7 +20,7 @@ async function getAuthenticatedUser(request) {
   if (!userId) return null;
 
   return db('users')
-    .select('id')
+    .select('id', 'role')
     .where('id', userId)
     .first();
 }
@@ -86,7 +90,6 @@ async function saveSubtasks(taskId, subtasks, trx) {
     }
   }
 
-  // Remove subtasks that were explicitly removed during editing.
   await trx('task_subtasks')
     .where({ task_id: taskId })
     .whereNotIn('id', retainedIds.length ? retainedIds : ['00000000-0000-0000-0000-000000000000'])
@@ -145,7 +148,9 @@ export async function createTask(request, reply) {
     status = 'pending',
     priority = 'medium',
     due_date = null,
-    subtasks = []
+    user_id,
+    subtasks = [],
+    depends_on = []
   } = request.body || {};
 
   if (!title || typeof title !== 'string' || !title.trim()) {
@@ -155,11 +160,13 @@ export async function createTask(request, reply) {
     });
   }
 
+  const ownerId = currentUser.role === 'admin' && user_id ? user_id : currentUser.id;
+
   try {
     const createdTask = await db.transaction(async trx => {
       const [task] = await trx('tasks')
         .insert({
-          user_id: currentUser.id,
+          user_id: ownerId,
           title: title.trim(),
           description,
           status,
@@ -168,25 +175,34 @@ export async function createTask(request, reply) {
         })
         .returning('*');
 
-      await saveSubtasks(task.id, subtasks, trx);
+      if (depends_on.length > 0) {
+        await validateAndReplaceDependencies(trx, ownerId, task.id, depends_on);
+      }
 
+      if (status === 'completed') {
+        await assertCanCompleteTask(trx, task.id);
+      }
+
+      await saveSubtasks(task.id, subtasks, trx);
       const savedSubtasks = await getSubtasks(task.id, trx);
 
       return { ...task, subtasks: savedSubtasks };
     });
 
+    const [hydrated] = await hydrateTasksWithDependencies([createdTask]);
+
     return reply.code(201).send({
       success: true,
       message: 'Task created successfully.',
-      data: createdTask
+      data: hydrated
     });
   } catch (error) {
     console.error('createTask error:', error);
     request.log?.error(error);
 
-    return reply.code(500).send({
+    return reply.code(error.statusCode || 500).send({
       success: false,
-      message: 'Failed to create task.',
+      message: error.statusCode ? error.message : 'Failed to create task.',
       error: error.message
     });
   }
@@ -218,11 +234,12 @@ export async function getTasks(request, reply) {
 
     const tasks = await query.orderBy('created_at', 'desc');
     const tasksWithSubtasks = await attachSubtasks(tasks);
+    const hydrated = await hydrateTasksWithDependencies(tasksWithSubtasks);
 
     return reply.code(200).send({
       success: true,
-      total: tasksWithSubtasks.length,
-      data: tasksWithSubtasks
+      total: hydrated.length,
+      data: hydrated
     });
   } catch (error) {
     console.error('getTasks error:', error);
@@ -258,7 +275,9 @@ export async function getDueTasks(request, reply) {
       )
       .where('user_id', currentUser.id)
       .whereNot('status', 'completed')
-      .orderByRaw('due_date ASC NULLS LAST');
+      .whereNotNull('due_date')
+      .whereRaw('due_date::date <= CURRENT_DATE')
+      .orderBy('due_date', 'asc');
 
     const tasksWithSubtasks = await attachSubtasks(tasks);
 
@@ -318,10 +337,11 @@ export async function getTaskById(request, reply) {
     }
 
     const subtasks = await getSubtasks(task.id);
+    const [hydrated] = await hydrateTasksWithDependencies([{ ...task, subtasks }]);
 
     return reply.code(200).send({
       success: true,
-      data: { ...task, subtasks }
+      data: hydrated
     });
   } catch (error) {
     console.error('getTaskById error:', error);
@@ -356,7 +376,8 @@ export async function updateTask(request, reply) {
     status,
     priority,
     due_date,
-    subtasks
+    subtasks,
+    depends_on
   } = request.body || {};
 
   const updates = {};
@@ -376,7 +397,7 @@ export async function updateTask(request, reply) {
   if (priority !== undefined) updates.priority = priority;
   if (due_date !== undefined) updates.due_date = due_date;
 
-  if (Object.keys(updates).length === 0 && subtasks === undefined) {
+  if (Object.keys(updates).length === 0 && subtasks === undefined && depends_on === undefined) {
     return reply.code(400).send({
       success: false,
       message: 'At least one field is required to update.'
@@ -386,11 +407,16 @@ export async function updateTask(request, reply) {
   try {
     const updatedTask = await db.transaction(async trx => {
       const existingTask = await trx('tasks')
-        .select('id')
-        .where({ id, user_id: currentUser.id })
+        .where({ id })
         .first();
 
-      if (!existingTask) return null;
+      if (!existingTask || (existingTask.user_id !== currentUser.id && currentUser.role !== 'admin')) {
+        return null;
+      }
+
+      if (depends_on !== undefined) {
+        await validateAndReplaceDependencies(trx, existingTask.user_id, id, depends_on);
+      }
 
       if (status === 'completed') {
         const blockers = await getBlockingDependencies(id, trx);
@@ -405,7 +431,7 @@ export async function updateTask(request, reply) {
 
       if (Object.keys(updates).length) {
         const [updated] = await trx('tasks')
-          .where({ id, user_id: currentUser.id })
+          .where({ id })
           .update({ ...updates, updated_at: trx.fn.now() })
           .returning('*');
 
@@ -413,7 +439,7 @@ export async function updateTask(request, reply) {
       }
 
       const task = await trx('tasks')
-        .where({ id, user_id: currentUser.id })
+        .where({ id })
         .first();
 
       if (!task) return null;
@@ -434,6 +460,7 @@ export async function updateTask(request, reply) {
         blocked_by: updatedTask.blockedBy
       });
     }
+
     if (!updatedTask) {
       return reply.code(404).send({
         success: false,
@@ -441,18 +468,75 @@ export async function updateTask(request, reply) {
       });
     }
 
+    const [hydrated] = await hydrateTasksWithDependencies([updatedTask]);
+
     return reply.code(200).send({
       success: true,
       message: 'Task updated successfully.',
-      data: updatedTask
+      data: hydrated
     });
   } catch (error) {
     console.error('updateTask error:', error);
     request.log?.error(error);
 
-    return reply.code(500).send({
+    return reply.code(error.statusCode || 500).send({
       success: false,
-      message: 'Failed to update task.',
+      message: error.statusCode ? error.message : 'Failed to update task.',
+      error: error.message
+    });
+  }
+}
+
+/**
+ * REPLACE task dependencies.
+ * PUT /api/tasks/:id/dependencies
+ */
+export async function updateTaskDependencies(request, reply) {
+  const currentUser = await getAuthenticatedUser(request);
+
+  if (!currentUser) {
+    return reply.code(401).send({
+      success: false,
+      message: 'User account not found or inactive.'
+    });
+  }
+
+  const { id } = request.params || {};
+  const { depends_on = [] } = request.body || {};
+
+  try {
+    const task = await db.transaction(async trx => {
+      const existing = await trx('tasks')
+        .where({ id, user_id: currentUser.id })
+        .first();
+
+      if (!existing) {
+        const err = new Error('Task not found.');
+        err.statusCode = 404;
+        throw err;
+      }
+
+      await validateAndReplaceDependencies(trx, currentUser.id, id, depends_on);
+
+      if (existing.status === 'completed') {
+        await assertCanCompleteTask(trx, id);
+      }
+
+      const subtasks = await getSubtasks(id, trx);
+      return { ...existing, subtasks };
+    });
+
+    const [hydrated] = await hydrateTasksWithDependencies([task]);
+
+    return reply.code(200).send({
+      success: true,
+      message: 'Task dependencies updated successfully.',
+      data: hydrated
+    });
+  } catch (error) {
+    return reply.code(error.statusCode || 500).send({
+      success: false,
+      message: error.statusCode ? error.message : 'Failed to update task dependencies.',
       error: error.message
     });
   }

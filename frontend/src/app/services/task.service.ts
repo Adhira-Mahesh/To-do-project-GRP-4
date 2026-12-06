@@ -1,10 +1,16 @@
-
-import { Injectable } from '@angular/core';
+﻿import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 
 export type TaskStatus = 'pending' | 'completed';
 export type TaskPriority = 'low' | 'medium' | 'high';
+
+export interface TaskDependencyRef {
+  id: string;
+  title: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+}
 
 export interface TaskResource {
   title: string;
@@ -39,6 +45,10 @@ export interface Task {
   updated_at?: string;
   user_name?: string | null;
   user_email?: string | null;
+  dependencies?: TaskDependencyRef[];
+  dependents?: TaskDependencyRef[];
+  depends_on?: string[];
+  is_blocked?: boolean;
 }
 
 interface ApiResponse<T> {
@@ -99,6 +109,14 @@ export class TaskService {
   updateTask(id: string, task: Partial<Task>): Observable<Task> {
     return this.http
       .put<ApiResponse<Task>>(`${this.apiUrl}/${id}`, task)
+      .pipe(map(response => response.data));
+  }
+
+  updateDependencies(id: string, dependsOn: string[]): Observable<Task> {
+    return this.http
+      .put<ApiResponse<Task>>(`${this.apiUrl}/${id}/dependencies`, {
+        depends_on: dependsOn
+      })
       .pipe(map(response => response.data));
   }
 
