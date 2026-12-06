@@ -5,7 +5,6 @@
 
 <!-- LOGIN / REGISTRATION PAGE -->
 <section class="login-page" *ngIf="!isCheckingSession() && !authService.currentUser()">
-
   <div class="login-card">
     <div class="auth-brand-mark">TF</div>
     <div class="auth-brand-name">TaskFlow</div>
@@ -14,23 +13,19 @@
     <!-- LOGIN FORM -->
     <ng-container *ngIf="authMode() === 'login'; else registerForm">
       <div class="auth-heading">
-        <h1>Welcome back!</h1>
+        <h1>{{ isAdminLogin() ? 'Admin Login' : 'Welcome back!' }}</h1>
         <p>Sign in to pick up where you left off.</p>
       </div>
 
       <form (ngSubmit)="login()">
         <div class="form-group">
-          <label class="form-label" for="login-email">
-            Email address
-          </label>
+          <label class="form-label" for="login-email">Email address</label>
           <input id="login-email" class="form-input" type="email" name="loginEmail" [(ngModel)]="loginEmail"
             placeholder="you@example.com" autocomplete="username" required>
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="login-password">
-            Password
-          </label>
+          <label class="form-label" for="login-password">Password</label>
           <input id="login-password" class="form-input" type="password" name="loginPassword" [(ngModel)]="loginPassword"
             placeholder="Enter your password" autocomplete="current-password" required>
         </div>
@@ -44,10 +39,22 @@
         </button>
       </form>
 
-      <p class="auth-switch">
+      <p class="auth-switch" *ngIf="!isAdminLogin()">
         New to TaskFlow?
         <button type="button" (click)="switchAuthMode('register')">
           Create an account
+        </button>
+      </p>
+
+      <p class="auth-switch" *ngIf="isAdminLogin()">
+        <button type="button" (click)="switchLoginType(false)">
+          Back to User Login
+        </button>
+      </p>
+
+      <p class="auth-switch" *ngIf="!isAdminLogin()">
+        <button type="button" (click)="switchLoginType(true)">
+          Admin Login
         </button>
       </p>
     </ng-container>
@@ -61,34 +68,26 @@
 
       <form (ngSubmit)="register()">
         <div class="form-group">
-          <label class="form-label" for="register-name">
-            Full name
-          </label>
+          <label class="form-label" for="register-name">Full name</label>
           <input id="register-name" class="form-input" type="text" name="registerName" [(ngModel)]="registerName"
             placeholder="Enter your name" autocomplete="name" maxlength="100" required>
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="register-email">
-            Email address
-          </label>
+          <label class="form-label" for="register-email">Email address</label>
           <input id="register-email" class="form-input" type="email" name="registerEmail" [(ngModel)]="registerEmail"
             placeholder="you@example.com" autocomplete="email" required>
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="register-password">
-            Password
-          </label>
+          <label class="form-label" for="register-password">Password</label>
           <input id="register-password" class="form-input" type="password" name="registerPassword"
             [(ngModel)]="registerPassword" placeholder="At least 8 characters" autocomplete="new-password" minlength="8"
             required>
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="confirm-password">
-            Confirm password
-          </label>
+          <label class="form-label" for="confirm-password">Confirm password</label>
           <input id="confirm-password" class="form-input" type="password" name="confirmPassword"
             [(ngModel)]="confirmPassword" placeholder="Re-enter your password" autocomplete="new-password" required>
         </div>
@@ -104,15 +103,11 @@
 
       <p class="auth-switch">
         Already have an account?
-        <button type="button" (click)="switchAuthMode('login')">
-          Sign in
-        </button>
+        <button type="button" (click)="switchAuthMode('login')">Sign in</button>
       </p>
     </ng-template>
 
-    <div class="auth-footer">
-      Your day, organized.
-    </div>
+    <div class="auth-footer">Your day, organized.</div>
   </div>
 </section>
 
@@ -127,7 +122,6 @@
     </div>
 
     <nav class="nav-links">
-
       <button type="button" class="nav-link" [class.active]="activeView() === 'dashboard'"
         (click)="switchView('dashboard')">
         Dashboard
@@ -137,26 +131,21 @@
         My Tasks
       </button>
 
-      <!-- ADMIN NAVIGATION -->
       <button *ngIf="authService.currentUser()?.role === 'admin'" type="button" class="nav-link"
         [class.active]="activeView() === 'admin'" (click)="switchView('admin')">
         Admin Dashboard
       </button>
-
     </nav>
 
     <div class="navbar-actions">
-
       <button type="button" class="btn btn-primary" (click)="openCreateModal()">
         + New Task
       </button>
 
-      <!-- DARK / LIGHT MODE TOGGLE -->
       <button type="button" class="btn-theme" (click)="toggleTheme()">
-        {{ isDarkMode() ? '☀ Light Mode' : '🌙 Dark Mode' }}
+        {{ isDarkMode() ? 'ΓÿÇ∩╕Å Light Mode' : '≡ƒîÖ Dark Mode' }}
       </button>
 
-      <!-- LOGGED-IN USER PROFILE -->
       <div class="user-profile">
         <div class="user-details">
           <strong>{{ authService.currentUser()?.name }}</strong>
@@ -169,19 +158,18 @@
           Log Out
         </button>
       </div>
-
     </div>
   </header>
 
-  <!-- DUE TASK NOTIFICATION (shown after login) -->
+  <!-- DUE TASK NOTIFICATION -->
   <div class="due-notice" role="status" aria-live="polite" *ngIf="dueNotice() as notice">
+
     <button type="button" class="due-notice-close" aria-label="Dismiss notification" (click)="dismissDueNotice()">
       &times;
     </button>
 
-    <strong>Tasks need your attention</strong>
-
-    <p>{{ notice.overdueCount }} overdue, {{ notice.dueTodayCount }} due today</p>
+    <strong>You have {{ notice.total }} pending tasks</strong>
+    <p>Here are your tasks that are still incomplete:</p>
 
     <ul>
       <li *ngFor="let title of notice.titles">{{ title }}</li>
@@ -199,10 +187,7 @@
     {{ errorMessage() }}
   </div>
 
-  <!-- ====================================== -->
   <!-- USER DASHBOARD -->
-  <!-- ====================================== -->
-
   <main *ngIf="activeView() === 'dashboard'">
 
     <section class="page-heading">
@@ -216,9 +201,10 @@
       </button>
     </section>
 
+    <app-smart-task-bar (tasksChanged)="onSmartTasksChanged()" />
+
     <!-- STATISTICS -->
     <section class="stat-grid">
-
       <article class="stat-card stat-card-total">
         <div class="stat-header">
           <span class="stat-label">Total Tasks</span>
@@ -250,38 +236,30 @@
         <strong class="stat-value">{{ highPriorityTasks() }}</strong>
         <p class="stat-footer">Needs your attention</p>
       </article>
-
     </section>
 
     <!-- PROGRESS -->
     <section class="dashboard-progress">
-
       <div class="progress-heading">
         <div>
           <h2>Your Progress</h2>
           <p>Keep going! Every completed task counts.</p>
         </div>
-
         <strong>{{ completionRate() }}%</strong>
       </div>
 
       <div class="progress-track" role="progressbar" [attr.aria-valuenow]="completionRate()" aria-valuemin="0"
         aria-valuemax="100">
-
-        <div class="progress-fill" [style.width.%]="completionRate()">
-        </div>
-
+        <div class="progress-fill" [style.width.%]="completionRate()"></div>
       </div>
 
       <p class="progress-caption">
         {{ completedTasks() }} of {{ totalTasks() }} tasks completed
       </p>
-
     </section>
 
     <!-- RECENT TASKS -->
     <section class="dashboard-task-section">
-
       <div class="section-heading">
         <div>
           <h2>Your Tasks</h2>
@@ -293,41 +271,40 @@
         </button>
       </div>
 
+
       <div *ngIf="isLoading()" class="dashboard-empty">
         Loading your tasks...
       </div>
 
       <div *ngIf="!isLoading() && tasks().length === 0" class="dashboard-empty">
-
         <h3>Your task list is empty</h3>
         <p>Create your first task and start organizing your day.</p>
-
         <button type="button" class="btn btn-primary" (click)="openCreateModal()">
           + Create Your First Task
         </button>
-
       </div>
 
       <div class="dashboard-task-list" *ngIf="!isLoading() && tasks().length > 0">
 
         <article *ngFor="let task of tasks() | slice:0:5" class="dashboard-task-card"
-          [class.is-completed]="task.status === 'completed'">
+          [class.is-completed]="task.status === 'completed'" (click)="openTaskDetails(task)"
+          (keydown.enter)="openTaskDetails(task)" tabindex="0" role="button"
+          [attr.aria-label]="'View details for ' + task.title">
 
-          <input type="checkbox" class="task-checkbox" [checked]="task.status === 'completed'" [disabled]="task.status === 'pending' && isTaskBlocked(task)" [attr.aria-label]="'Mark ' + task.title + ' as ' +
-              (task.status === 'completed' ? 'pending' : 'completed')" (change)="toggleStatus(task)">
+          <input type="checkbox" class="task-checkbox" [checked]="task.status === 'completed'" [attr.aria-label]="'Mark ' + task.title + ' as ' +
+            (task.status === 'completed' ? 'pending' : 'completed')" (click)="$event.stopPropagation()"
+            (change)="toggleStatus(task)">
 
           <div class="dashboard-task-content">
-
             <h3 [class.completed-title]="task.status === 'completed'">
               {{ task.title }}
             </h3>
 
-            <p *ngIf="task.description">
-              {{ task.description }}
-            </p>
+            <p *ngIf="task.description">{{ task.description }}</p>
+
+
 
             <div class="task-meta">
-
               <span class="badge badge-priority-{{ task.priority }}">
                 {{ task.priority | titlecase }} Priority
               </span>
@@ -339,12 +316,10 @@
               <span class="task-due-date" *ngIf="task.due_date">
                 Due: {{ task.due_date | date:'mediumDate':'UTC' }}
               </span>
-
             </div>
           </div>
 
-          <div class="task-actions">
-
+          <div class="task-actions" (click)="$event.stopPropagation()">
             <button type="button" class="btn btn-sm btn-secondary" (click)="editTask(task)">
               Edit
             </button>
@@ -352,25 +327,19 @@
             <button type="button" class="btn btn-sm btn-danger" (click)="deleteTask(task.id)">
               Delete
             </button>
-
           </div>
-
         </article>
-
       </div>
 
       <p class="dashboard-task-note" *ngIf="!isLoading() && tasks().length > 5">
         Showing your first 5 tasks. View all to see the complete list.
       </p>
-
+      <br>
+      <app-ai-priority></app-ai-priority>
     </section>
-
   </main>
 
-  <!-- ====================================== -->
   <!-- ADMIN DASHBOARD -->
-  <!-- ====================================== -->
-
   <main *ngIf="activeView() === 'admin'">
 
     <section class="page-heading">
@@ -384,12 +353,10 @@
       </button>
     </section>
 
-    <!-- ADMIN ERROR -->
     <div class="error-message" *ngIf="adminError()">
       {{ adminError() }}
     </div>
 
-    <!-- ADMIN LOADING -->
     <div class="empty-state" *ngIf="isAdminLoading()">
       Loading administration data...
     </div>
@@ -424,27 +391,20 @@
             {{ overview.pendingTasks }} tasks still pending
           </p>
         </article>
-
       </section>
 
       <!-- USER MANAGEMENT -->
       <section class="dashboard-task-section admin-section">
-
         <div class="section-heading">
           <div>
             <h2>User Management</h2>
             <p>View and manage registered accounts.</p>
           </div>
-
-          <span class="admin-count">
-            {{ adminUsers().length }} Users
-          </span>
+          <span class="admin-count">{{ adminUsers().length }} Users</span>
         </div>
 
         <div class="admin-table-wrapper">
-
           <table class="admin-table">
-
             <thead>
               <tr>
                 <th>Name</th>
@@ -456,9 +416,7 @@
             </thead>
 
             <tbody>
-
               <tr *ngFor="let user of adminUsers()">
-
                 <td>{{ user.name }}</td>
                 <td>{{ user.email }}</td>
                 <td>{{ user.role | titlecase }}</td>
@@ -472,36 +430,25 @@
 
                 <td>
                   <button type="button" class="btn btn-sm" [class.btn-danger]="user.is_active"
-                    [class.btn-secondary]="!user.is_active" [disabled]="
-                      user.role === 'admin' ||
-                      user.id === authService.currentUser()?.id
-                    " (click)="toggleUserStatus(user)">
+                    [class.btn-secondary]="!user.is_active" [disabled]="user.role === 'admin' ||
+                      user.id === authService.currentUser()?.id" (click)="toggleUserStatus(user)">
                     {{ user.is_active ? 'Deactivate' : 'Activate' }}
                   </button>
                 </td>
-
               </tr>
 
               <tr *ngIf="adminUsers().length === 0">
-                <td colspan="5">
-                  No registered users found.
-                </td>
+                <td colspan="5">No registered users found.</td>
               </tr>
-
             </tbody>
-
           </table>
-
         </div>
-
       </section>
 
       <!-- USER-WISE TASK OVERVIEW -->
       <section class="dashboard-task-section admin-section">
 
-        <!-- SELECTED USER TASK DETAILS -->
         <div *ngIf="selectedAdminUser() as selectedUser; else userSummaryList">
-
           <div class="section-heading">
             <div>
               <h2>{{ selectedUser.name }}'s Tasks</h2>
@@ -564,18 +511,14 @@
               </tbody>
             </table>
           </div>
-
         </div>
 
-        <!-- ALL USER SUMMARIES -->
         <ng-template #userSummaryList>
-
           <div class="section-heading">
             <div>
               <h2>User Task Overview</h2>
               <p>View task progress for each registered user.</p>
             </div>
-
             <span class="admin-count">
               {{ adminUserSummaries().length }} Users
             </span>
@@ -615,29 +558,21 @@
               </tbody>
             </table>
           </div>
-
         </ng-template>
-
       </section>
 
       <!-- ALL TASKS -->
       <section class="dashboard-task-section admin-section">
-
         <div class="section-heading">
           <div>
             <h2>All Tasks</h2>
             <p>Tasks created by users across the application.</p>
           </div>
-
-          <span class="admin-count">
-            {{ adminTasks().length }} Tasks
-          </span>
+          <span class="admin-count">{{ adminTasks().length }} Tasks</span>
         </div>
 
         <div class="admin-table-wrapper">
-
           <table class="admin-table">
-
             <thead>
               <tr>
                 <th>Task</th>
@@ -650,12 +585,9 @@
             </thead>
 
             <tbody>
-
               <tr *ngFor="let task of adminTasks()">
-
                 <td>
                   <strong>{{ task.title }}</strong>
-
                   <p class="admin-task-description">
                     {{ task.description || 'No description' }}
                   </p>
@@ -663,7 +595,6 @@
 
                 <td>
                   {{ task.user_name || 'Unknown' }}
-
                   <p class="admin-task-description">
                     {{ task.user_email || '' }}
                   </p>
@@ -686,6 +617,7 @@
                   ? (task.due_date | date:'mediumDate':'UTC')
                   : 'Not set' }}
                 </td>
+
                 <td>
                   <div class="task-actions">
                     <button type="button" class="btn btn-sm btn-secondary" (click)="editTask(task)">
@@ -696,29 +628,20 @@
                     </button>
                   </div>
                 </td>
-
               </tr>
 
               <tr *ngIf="adminTasks().length === 0">
                 <td colspan="6">No tasks found.</td>
               </tr>
-
             </tbody>
-
           </table>
-
         </div>
-
       </section>
 
     </ng-container>
-
   </main>
 
-  <!-- ====================================== -->
   <!-- TASK LIST VIEW -->
-  <!-- ====================================== -->
-
   <main *ngIf="activeView() === 'tasks'">
 
     <section class="page-heading">
@@ -732,51 +655,37 @@
       </button>
     </section>
 
+    <app-smart-task-bar (tasksChanged)="onSmartTasksChanged()" />
+
     <!-- SEARCH AND FILTERS -->
     <section class="task-toolbar">
-
       <div class="search-box">
         <input type="search" class="form-input" placeholder="Search your tasks..." aria-label="Search tasks"
           [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)">
       </div>
 
       <div class="filter-controls">
-
         <button *ngIf="dueOnlyFilter()" type="button" class="btn btn-sm btn-secondary" (click)="clearDueFilter()">
           Due / Overdue Only &times;
         </button>
 
         <select class="form-select" aria-label="Filter by status" [ngModel]="filterStatus()"
           (ngModelChange)="filterStatus.set($event)">
-
           <option value="all">All Statuses</option>
           <option value="pending">Pending</option>
           <option value="completed">Completed</option>
-
         </select>
 
         <select class="form-select" aria-label="Filter by priority" [ngModel]="filterPriority()"
           (ngModelChange)="filterPriority.set($event)">
-
           <option value="all">All Priorities</option>
           <option value="high">High</option>
           <option value="medium">Medium</option>
           <option value="low">Low</option>
-
         </select>
-
-        <select class="form-select" aria-label="Filter by readiness" [ngModel]="filterReadiness()"
-          (ngModelChange)="filterReadiness.set($event)">
-          <option value="all">All Readiness</option>
-          <option value="ready">Ready</option>
-          <option value="blocked">Blocked</option>
-        </select>
-
       </div>
-
     </section>
 
-    <!-- LOADING -->
     <div *ngIf="isLoading()" class="empty-state">
       Loading your tasks...
     </div>
@@ -785,36 +694,53 @@
     <section class="task-list" *ngIf="!isLoading()">
 
       <div *ngIf="filteredTasks().length === 0" class="empty-state">
-
         <h3>Nothing here yet</h3>
-
         <p>
           No tasks match your current search or filters.
           Try adjusting them or add a new task.
         </p>
-
         <button type="button" class="btn btn-primary" (click)="openCreateModal()">
           Create Your First Task
         </button>
-
       </div>
 
-      <article *ngFor="let task of filteredTasks()" class="task-card"
-        [class.is-completed]="task.status === 'completed'">
+      <article *ngFor="let task of filteredTasks()" class="task-card" [class.is-completed]="task.status === 'completed'"
+        (click)="openTaskDetails(task)" (keydown.enter)="openTaskDetails(task)" tabindex="0" role="button"
+        [attr.aria-label]="'View details for ' + task.title">
 
-        <input type="checkbox" class="task-checkbox" [checked]="task.status === 'completed'" [disabled]="task.status === 'pending' && isTaskBlocked(task)" [attr.aria-label]="'Mark ' + task.title + ' as ' +
-            (task.status === 'completed' ? 'pending' : 'completed')" (change)="toggleStatus(task)">
+        <input type="checkbox" class="task-checkbox" [checked]="task.status === 'completed'" [attr.aria-label]="'Mark ' + task.title + ' as ' +
+          (task.status === 'completed' ? 'pending' : 'completed')" (click)="$event.stopPropagation()"
+          (change)="toggleStatus(task)">
 
         <div class="task-content">
-
-          <h3 class="task-title">{{ task.title }}</h3>
+          <h3 class="task-title" [class.completed-title]="task.status === 'completed'">
+            {{ task.title }}
+          </h3>
 
           <p class="task-desc" *ngIf="task.description">
             {{ task.description }}
           </p>
 
-          <div class="task-meta">
+          <!-- SUBTASK CHECKBOXES -->
+          <div class="card-subtasks" *ngIf="task.subtasks?.length" (click)="$event.stopPropagation()">
 
+            <label class="simple-subtask-row" *ngFor="let subtask of task.subtasks">
+
+              <input type="checkbox" [checked]="subtask.status === 'completed'" [disabled]="isUpdatingSubtask()"
+                (change)="toggleSubtask(task, subtask)">
+
+              <span [class.completed-title]="subtask.status === 'completed'">
+                {{ subtask.title }}
+              </span>
+            </label>
+
+            <p class="card-subtask-progress">
+              {{ getCompletedSubtaskCount(task) }} /
+              {{ task.subtasks?.length ?? 0 }} steps completed
+            </p>
+          </div>
+
+          <div class="task-meta">
             <span class="badge badge-priority-{{ task.priority }}">
               {{ task.priority | titlecase }} Priority
             </span>
@@ -823,43 +749,13 @@
               {{ task.status | titlecase }}
             </span>
 
-                        <span class="task-due-date" *ngIf="task.due_date">
+            <span class="task-due-date" *ngIf="task.due_date">
               Due: {{ task.due_date | date:'mediumDate':'UTC' }}
             </span>
-
-            <span class="badge"
-              [class.badge-blocked]="task.status === 'pending' && isTaskBlocked(task)"
-              [class.badge-ready]="task.status === 'pending' && !isTaskBlocked(task)"
-              *ngIf="task.status === 'pending'">
-              {{ isTaskBlocked(task) ? 'Blocked (' + incompleteDependencies(task).length + ')' : 'Ready' }}
-            </span>
           </div>
-
-          <div class="task-dependencies" *ngIf="(task.dependencies?.length || 0) > 0 || (task.dependents?.length || 0) > 0">
-            <div class="dep-row" *ngIf="task.dependencies && task.dependencies.length > 0">
-              <span class="dep-label">Depends On:</span>
-              <span *ngFor="let dep of task.dependencies"
-                class="dep-pill"
-                [class.dep-pill-done]="dep.status === 'completed'"
-                [class.dep-pill-pending]="dep.status !== 'completed'">
-                {{ dep.status === 'completed' ? '✓' : '⏳' }} {{ dep.title }}
-                <button type="button" class="dep-remove-btn" title="Remove dependency" (click)="removePrerequisite(task, dep.id, $event)">×</button>
-              </span>
-            </div>
-
-            <div class="dep-row" *ngIf="task.dependents && task.dependents.length > 0">
-              <span class="dep-label">Waiting For:</span>
-              <span *ngFor="let child of task.dependents" class="dep-pill dep-pill-waiting">
-                ↳ {{ child.title }}
-                <button type="button" class="dep-remove-btn" title="Remove dependency" (click)="removeDependent(task, child.id, $event)">×</button>
-              </span>
-            </div>
-          </div>
-
         </div>
 
-        <div class="task-actions">
-
+        <div class="task-actions" (click)="$event.stopPropagation()">
           <button type="button" class="btn btn-sm btn-secondary" (click)="editTask(task)">
             Edit
           </button>
@@ -867,36 +763,130 @@
           <button type="button" class="btn btn-sm btn-danger" (click)="deleteTask(task.id)">
             Delete
           </button>
-
         </div>
-
       </article>
-
+      <br>
+      <app-ai-priority></app-ai-priority>
     </section>
-
   </main>
 
-  <!-- ====================================== -->
-  <!-- ADD / EDIT TASK MODAL -->
-  <!-- ====================================== -->
+  <!-- TASK DETAILS MODAL -->
+  <div class="modal-backdrop" *ngIf="isTaskDetailsOpen()" (click)="closeTaskDetails()">
 
+    <section class="modal-dialog task-details-dialog" role="dialog" aria-modal="true"
+      aria-labelledby="task-details-title" (click)="$event.stopPropagation()">
+
+      <header class="modal-header">
+        <h2 class="modal-title" id="task-details-title">
+          Task Details
+        </h2>
+
+        <button type="button" class="modal-close-btn" aria-label="Close details" (click)="closeTaskDetails()">
+          &times;
+        </button>
+      </header>
+
+      <div class="modal-body" *ngIf="selectedTask() as task">
+
+        <!-- TASK TITLE -->
+        <div class="task-details-heading">
+          <h2 [class.completed-title]="task.status === 'completed'">
+            {{ task.title }}
+          </h2>
+
+          <div class="task-meta">
+            <span class="badge badge-priority-{{ task.priority }}">
+              {{ task.priority | titlecase }} Priority
+            </span>
+
+            <span class="badge badge-status-{{ task.status }}">
+              {{ task.status | titlecase }}
+            </span>
+          </div>
+        </div>
+
+        <!-- DESCRIPTION -->
+        <section class="task-details-section" *ngIf="task.description">
+          <h3>Description</h3>
+          <p>{{ task.description }}</p>
+        </section>
+
+        <!-- DUE DATE -->
+        <section class="task-details-section" *ngIf="task.due_date">
+          <h3>Due Date</h3>
+          <p>{{ task.due_date | date:'fullDate':'UTC' }}</p>
+        </section>
+
+        <!-- SUBTASKS -->
+        <section class="task-details-section" *ngIf="task.subtasks?.length">
+
+          <div class="task-details-section-heading">
+            <h3>Task Steps</h3>
+
+            <span>
+              {{ getCompletedSubtaskCount(task) }} /
+              {{ task.subtasks?.length ?? 0 }} completed
+            </span>
+          </div>
+
+          <!-- PROGRESS -->
+          <div class="subtask-progress-track" role="progressbar" [attr.aria-valuenow]="getSubtaskProgress(task)"
+            aria-valuemin="0" aria-valuemax="100" aria-label="Subtask completion progress">
+
+            <div class="subtask-progress-fill" [style.width.%]="getSubtaskProgress(task)">
+            </div>
+          </div>
+
+          <!-- SIMPLE CHECKBOX LIST -->
+          <div class="task-details-subtask-list">
+
+            <label class="simple-subtask-row" *ngFor="let subtask of task.subtasks">
+
+              <input type="checkbox" [checked]="subtask.status === 'completed'" [disabled]="isUpdatingSubtask()"
+                (click)="$event.stopPropagation()" (change)="toggleSubtask(task, subtask)">
+
+              <span [class.completed-title]="subtask.status === 'completed'">
+                {{ subtask.title }}
+              </span>
+            </label>
+
+          </div>
+        </section>
+
+        <!-- EMPTY DETAILS -->
+        <p class="task-details-empty" *ngIf="!task.description && !task.subtasks?.length">
+          No description or subtasks have been added to this task.
+        </p>
+
+      </div>
+
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeTaskDetails()">
+          Close
+        </button>
+
+        <button type="button" class="btn btn-primary" (click)="editTaskFromDetails()">
+          Edit Task
+        </button>
+      </footer>
+
+    </section>
+  </div>
+
+  <!-- ADD / EDIT TASK MODAL -->
   <div class="modal-backdrop" *ngIf="isModalOpen()" (click)="closeModal()">
 
     <section class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="task-modal-title"
       (click)="$event.stopPropagation()">
 
       <header class="modal-header">
-
         <h2 class="modal-title" id="task-modal-title">
-          {{ editingTaskId() !== null
-          ? 'Edit Task'
-          : 'Create a New Task' }}
+          {{ editingTaskId() !== null ? 'Edit Task' : 'Create a New Task' }}
         </h2>
 
         <button type="button" class="modal-close-btn" aria-label="Close modal" (click)="closeModal()">
           &times;
         </button>
-
       </header>
 
       <form (ngSubmit)="onSubmit()">
@@ -907,19 +897,18 @@
             {{ errorMessage() }}
           </div>
 
+          <!-- TASK TITLE -->
           <div class="form-group">
-
             <label class="form-label" for="task-title">
               Task Title *
             </label>
 
             <input id="task-title" class="form-input" type="text" name="title" [(ngModel)]="taskForm.title"
               placeholder="What needs to get done?" maxlength="255" required>
-
           </div>
 
+          <!-- TASK DESCRIPTION -->
           <div class="form-group">
-
             <label class="form-label" for="task-description">
               Description
             </label>
@@ -927,8 +916,194 @@
             <textarea id="task-description" class="form-textarea" name="description" [(ngModel)]="taskForm.description"
               rows="4" placeholder="Add more details about this task...">
             </textarea>
-
           </div>
+
+          <!-- AI TASK BREAKDOWN -->
+          <section class="ai-breakdown-section">
+
+            <div class="ai-breakdown-heading">
+              <div>
+                <h3>Γ£¿ AI Task Assistant</h3>
+                <p>Turn your task into smaller, actionable steps.</p>
+              </div>
+            </div>
+
+            <!-- AI PROVIDER SELECTION -->
+            <div class="form-group ai-provider-selection">
+              <label class="form-label" for="ai-provider">
+                Choose AI Provider
+              </label>
+
+              <select id="ai-provider" class="form-select" [ngModel]="selectedAiProvider()"
+                (ngModelChange)="setAiProvider($event)" [ngModelOptions]="{standalone: true}"
+                [disabled]="isAiLoading()">
+
+                <option value="gemini">Google Gemini</option>
+                <option value="groq">Groq</option>
+              </select>
+            </div>
+
+            <button type="button" class="btn btn-secondary ai-breakdown-button" (click)="breakDownTaskWithAi()"
+              [disabled]="isAiLoading() || !taskForm.title.trim()">
+
+              {{ isAiLoading()
+              ? 'Generating breakdown...'
+              : 'Γ£¿ Break down with AI' }}
+            </button>
+
+            <!-- AI LOADING -->
+            <div *ngIf="isAiLoading()" class="ai-loading" role="status">
+              <p>AI is analyzing your task and preparing actionable steps...</p>
+            </div>
+
+            <!-- AI ERROR -->
+            <div *ngIf="aiError()" class="ai-error" role="alert">
+              {{ aiError() }}
+            </div>
+
+            <!-- AI RESULT -->
+            <section *ngIf="aiBreakdown() as breakdown" class="ai-result">
+
+              <!-- READY RESULT -->
+              <ng-container *ngIf="breakdown.status === 'READY'; else aiOtherResult">
+
+                <div class="ai-result-header">
+                  <div>
+                    <h3>Generated Task Breakdown</h3>
+                    <span class="ai-provider-label" *ngIf="aiResultProvider() as provider">
+                      {{ provider === 'gemini' ? 'Google Gemini' : 'Groq' }}
+                    </span>
+                  </div>
+
+                  <span class="badge badge-status-completed">Ready</span>
+                </div>
+
+                <p class="ai-result-message">{{ breakdown.message }}</p>
+
+                <div class="ai-result-meta">
+                  <p *ngIf="breakdown.taskCategory">
+                    <strong>Category:</strong>
+                    {{ breakdown.taskCategory }}
+                  </p>
+
+                  <p *ngIf="breakdown.complexity">
+                    <strong>Complexity:</strong>
+                    {{ breakdown.complexity | titlecase }}
+                  </p>
+
+                  <p *ngIf="breakdown.expectedOutcome">
+                    <strong>Expected outcome:</strong>
+                    {{ breakdown.expectedOutcome }}
+                  </p>
+                </div>
+
+                <!-- SIMPLE AI SUBTASK PREVIEW -->
+                <div class="ai-subtask-list">
+                  <h4>Suggested Subtasks ({{ breakdown.subtasks.length }})</h4>
+
+                  <label class="simple-subtask-row ai-subtask-card" *ngFor="let subtask of breakdown.subtasks">
+
+                    <input type="checkbox" [checked]="true" disabled>
+
+                    <span>{{ subtask.title }}</span>
+                  </label>
+                </div>
+
+                <p class="ai-preview-note">
+                  These subtasks have been added to your task form.
+                  Review them and save your task to keep them.
+                </p>
+
+              </ng-container>
+
+              <!-- CLARIFICATION / INVALID INPUT -->
+              <ng-template #aiOtherResult>
+
+                <div class="ai-clarification" *ngIf="breakdown.status === 'NEEDS_CLARIFICATION'">
+
+                  <h4>More information needed</h4>
+
+                  <p>{{ breakdown.message }}</p>
+
+                  <p *ngIf="breakdown.clarificationQuestion">
+                    <strong>AI asks:</strong>
+                    {{ breakdown.clarificationQuestion }}
+                  </p>
+
+                  <p class="ai-preview-note">
+                    Update your task description with the additional
+                    information and try again.
+                  </p>
+                </div>
+
+                <div class="ai-error" *ngIf="breakdown.status === 'INVALID_INPUT'">
+                  {{ breakdown.message }}
+                </div>
+
+              </ng-template>
+
+            </section>
+          </section>
+
+          <!-- SAVED TASK SUBTASKS -->
+          <section class="saved-subtasks-section" *ngIf="taskForm.subtasks?.length">
+
+            <div class="saved-subtasks-heading">
+              <h3>Task Steps</h3>
+              <span>{{ taskForm.subtasks?.length ?? 0 }} steps</span>
+            </div>
+
+            <p class="saved-subtasks-hint">
+              Track your progress through these steps.
+            </p>
+
+            <div class="saved-subtask-list">
+              <article class="saved-subtask-item" *ngFor="let subtask of taskForm.subtasks">
+
+                <label class="saved-subtask-main">
+                  <input type="checkbox" [checked]="subtask.status === 'completed'" (change)="subtask.status =
+                    $any($event.target).checked ? 'completed' : 'pending'">
+
+                  <span class="saved-subtask-content">
+                    <strong [class.completed-title]="subtask.status === 'completed'">
+                      {{ subtask.title }}
+                    </strong>
+
+                    <small *ngIf="subtask.description">
+                      {{ subtask.description }}
+                    </small>
+                  </span>
+                </label>
+
+                <div class="saved-subtask-extra" *ngIf="subtask.estimated_minutes ||
+                  subtask.completion_criteria || subtask.resources?.length">
+
+                  <span *ngIf="subtask.estimated_minutes">
+                    {{ subtask.estimated_minutes }} min
+                  </span>
+
+                  <p *ngIf="subtask.completion_criteria">
+                    {{ subtask.completion_criteria }}
+                  </p>
+
+                  <details *ngIf="subtask.resources?.length">
+                    <summary>
+                      Useful resources ({{ subtask.resources.length }})
+                    </summary>
+
+                    <ul>
+                      <li *ngFor="let resource of subtask.resources">
+                        <a [href]="resource.url" target="_blank" rel="noopener noreferrer">
+                          {{ resource.title }}
+                        </a>
+                      </li>
+                    </ul>
+                  </details>
+                </div>
+
+              </article>
+            </div>
+          </section>
 
           <!-- ADMIN TASK ASSIGNMENT -->
           <div class="form-group" *ngIf="authService.currentUser()?.role === 'admin'">
@@ -945,77 +1120,48 @@
                 {{ user.name }} ({{ user.email }})
                 {{ user.is_active ? '' : '- Inactive' }}
               </option>
-
             </select>
-
           </div>
 
+          <!-- PRIORITY AND STATUS -->
           <div class="form-row">
 
             <div class="form-group">
-
               <label class="form-label" for="task-priority">
                 Priority
               </label>
 
               <select id="task-priority" class="form-select" name="priority" [(ngModel)]="taskForm.priority">
-
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
                 <option value="high">High</option>
-
               </select>
-
             </div>
 
             <div class="form-group">
-
               <label class="form-label" for="task-status">
                 Status
               </label>
 
               <select id="task-status" class="form-select" name="status" [(ngModel)]="taskForm.status">
-
                 <option value="pending">Pending</option>
                 <option value="completed">Completed</option>
-
               </select>
-
             </div>
-
           </div>
 
+          <!-- DUE DATE -->
           <div class="form-group">
-
             <label class="form-label" for="task-due-date">
               Due Date
             </label>
 
             <input id="task-due-date" class="form-input" type="date" name="due_date" [(ngModel)]="taskForm.due_date">
-
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Depends On (Prerequisites)</label>
-            <div class="dependency-multiselect" *ngIf="availableDependencyOptions().length > 0; else noDepsAvailable">
-              <label class="dependency-option" *ngFor="let option of availableDependencyOptions()"
-                [class.is-selected]="option.id && isDependencySelected(option.id)">
-                <input type="checkbox"
-                  [checked]="option.id ? isDependencySelected(option.id) : false"
-                  (change)="option.id && toggleDependencySelection(option.id)">
-                <span class="dependency-option-title">{{ option.title }}</span>
-                <span class="badge badge-status-{{ option.status }}">
-                  {{ option.status | titlecase }}
-                </span>
-              </label>
-            </div>
-            <ng-template #noDepsAvailable>
-              <p class="dependency-empty-hint">No other eligible tasks available to set as prerequisites.</p>
-            </ng-template>
           </div>
 
         </div>
 
+        <!-- MODAL FOOTER -->
         <footer class="modal-footer">
 
           <button type="button" class="btn btn-secondary" (click)="closeModal()" [disabled]="isSaving()">
@@ -1035,10 +1181,7 @@
         </footer>
 
       </form>
-
     </section>
-
   </div>
 
 </div>
-

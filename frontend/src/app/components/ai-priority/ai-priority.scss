@@ -1,0 +1,56 @@
+:host {
+    display: block;
+}
+
+.ai-box {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  background: #fff;
+  color: #0f172a;
+}
+
+:host-context(body.dark) .ai-box {
+  background: #1e293b;
+  color: #f1f5f9;
+  border-color: #334155;
+}
+
+:host-context(body.dark) .error {
+  color: #ff6b6b;
+}
+
+:host-context(body.dark) .toast{
+  background: #1e293b;
+  color: #f1f5f9;
+}
+
+.ai-box button{
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    cursor: pointer;
+}
+
+.ai-box button:disabled{
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.error{
+    color: var(--danger);
+}
+
+.error { color: #c62828; }
+:host-context(body.dark) .error { color: #ff6b6b; }
+
+:host {
+  display: block;
+}
+
+:host-context(body.dark) div {
+  background: #1e293b !important;
+  color: #f1f5f9 !important;
+}
