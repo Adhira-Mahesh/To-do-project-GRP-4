@@ -153,7 +153,7 @@
 
       <!-- DARK / LIGHT MODE TOGGLE -->
       <button type="button" class="btn-theme" (click)="toggleTheme()">
-        {{ isDarkMode() ? '☀️ Light Mode' : '🌙 Dark Mode' }}
+        {{ isDarkMode() ? '☀ Light Mode' : '🌙 Dark Mode' }}
       </button>
 
       <!-- LOGGED-IN USER PROFILE -->
@@ -313,7 +313,7 @@
         <article *ngFor="let task of tasks() | slice:0:5" class="dashboard-task-card"
           [class.is-completed]="task.status === 'completed'">
 
-          <input type="checkbox" class="task-checkbox" [checked]="task.status === 'completed'" [attr.aria-label]="'Mark ' + task.title + ' as ' +
+          <input type="checkbox" class="task-checkbox" [checked]="task.status === 'completed'" [disabled]="task.status === 'pending' && isTaskBlocked(task)" [attr.aria-label]="'Mark ' + task.title + ' as ' +
               (task.status === 'completed' ? 'pending' : 'completed')" (change)="toggleStatus(task)">
 
           <div class="dashboard-task-content">
@@ -765,6 +765,13 @@
 
         </select>
 
+        <select class="form-select" aria-label="Filter by readiness" [ngModel]="filterReadiness()"
+          (ngModelChange)="filterReadiness.set($event)">
+          <option value="all">All Readiness</option>
+          <option value="ready">Ready</option>
+          <option value="blocked">Blocked</option>
+        </select>
+
       </div>
 
     </section>
@@ -795,7 +802,7 @@
       <article *ngFor="let task of filteredTasks()" class="task-card"
         [class.is-completed]="task.status === 'completed'">
 
-        <input type="checkbox" class="task-checkbox" [checked]="task.status === 'completed'" [attr.aria-label]="'Mark ' + task.title + ' as ' +
+        <input type="checkbox" class="task-checkbox" [checked]="task.status === 'completed'" [disabled]="task.status === 'pending' && isTaskBlocked(task)" [attr.aria-label]="'Mark ' + task.title + ' as ' +
             (task.status === 'completed' ? 'pending' : 'completed')" (change)="toggleStatus(task)">
 
         <div class="task-content">
@@ -816,10 +823,37 @@
               {{ task.status | titlecase }}
             </span>
 
-            <span class="task-due-date" *ngIf="task.due_date">
+                        <span class="task-due-date" *ngIf="task.due_date">
               Due: {{ task.due_date | date:'mediumDate':'UTC' }}
             </span>
 
+            <span class="badge"
+              [class.badge-blocked]="task.status === 'pending' && isTaskBlocked(task)"
+              [class.badge-ready]="task.status === 'pending' && !isTaskBlocked(task)"
+              *ngIf="task.status === 'pending'">
+              {{ isTaskBlocked(task) ? 'Blocked (' + incompleteDependencies(task).length + ')' : 'Ready' }}
+            </span>
+          </div>
+
+          <div class="task-dependencies" *ngIf="(task.dependencies?.length || 0) > 0 || (task.dependents?.length || 0) > 0">
+            <div class="dep-row" *ngIf="task.dependencies && task.dependencies.length > 0">
+              <span class="dep-label">Depends On:</span>
+              <span *ngFor="let dep of task.dependencies"
+                class="dep-pill"
+                [class.dep-pill-done]="dep.status === 'completed'"
+                [class.dep-pill-pending]="dep.status !== 'completed'">
+                {{ dep.status === 'completed' ? '✓' : '⏳' }} {{ dep.title }}
+                <button type="button" class="dep-remove-btn" title="Remove dependency" (click)="removePrerequisite(task, dep.id, $event)">×</button>
+              </span>
+            </div>
+
+            <div class="dep-row" *ngIf="task.dependents && task.dependents.length > 0">
+              <span class="dep-label">Waiting For:</span>
+              <span *ngFor="let child of task.dependents" class="dep-pill dep-pill-waiting">
+                ↳ {{ child.title }}
+                <button type="button" class="dep-remove-btn" title="Remove dependency" (click)="removeDependent(task, child.id, $event)">×</button>
+              </span>
+            </div>
           </div>
 
         </div>
@@ -961,6 +995,25 @@
 
           </div>
 
+          <div class="form-group">
+            <label class="form-label">Depends On (Prerequisites)</label>
+            <div class="dependency-multiselect" *ngIf="availableDependencyOptions().length > 0; else noDepsAvailable">
+              <label class="dependency-option" *ngFor="let option of availableDependencyOptions()"
+                [class.is-selected]="option.id && isDependencySelected(option.id)">
+                <input type="checkbox"
+                  [checked]="option.id ? isDependencySelected(option.id) : false"
+                  (change)="option.id && toggleDependencySelection(option.id)">
+                <span class="dependency-option-title">{{ option.title }}</span>
+                <span class="badge badge-status-{{ option.status }}">
+                  {{ option.status | titlecase }}
+                </span>
+              </label>
+            </div>
+            <ng-template #noDepsAvailable>
+              <p class="dependency-empty-hint">No other eligible tasks available to set as prerequisites.</p>
+            </ng-template>
+          </div>
+
         </div>
 
         <footer class="modal-footer">
@@ -988,3 +1041,4 @@
   </div>
 
 </div>
+
