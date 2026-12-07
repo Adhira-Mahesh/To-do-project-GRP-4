@@ -70,7 +70,10 @@ export async function buildApp(opts = {}) {
   await app.register(authRoutes, { prefix: '/api/auth' });
   await app.register(taskRoutes, { prefix: '/api/tasks' });
   await app.register(priorityAiRoutes, { prefix: '/api' });
-  await app.register(taskBreakdownAiRoutes, { prefix: '/api/ai' });
+  await app.register(taskBreakdownAiRoutes, {
+    prefix: '/api/ai',
+    generateFn: opts.aiGenerateFn
+  });
 
   // Register Admin REST API routes under /api/admin
   await app.register(adminRoutes, { prefix: '/api/admin' });

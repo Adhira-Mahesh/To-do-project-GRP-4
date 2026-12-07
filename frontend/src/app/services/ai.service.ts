@@ -18,6 +18,17 @@ export interface PriorityResult {
 // AI Task Breakdown
 export type AiProvider = 'gemini' | 'groq';
 
+export interface AiGenerateRequest {
+  prompt: string;
+  provider: AiProvider;
+}
+
+export interface AiGenerateResponse {
+  text: string;
+  responseTime: number;
+  provider: string;
+}
+
 export interface AiSubtask {
   title: string;
   description: string;
@@ -57,6 +68,12 @@ export class AiService {
   // AI Priority Assistant
   prioritize(provider: 'gemini' | 'grok') {
     return this.http.post<PriorityResult>('/api/ai/prioritize', { provider });
+  }
+
+  // AI Provider Comparison
+  generate(prompt: string, provider: AiProvider): Observable<AiGenerateResponse> {
+    const payload: AiGenerateRequest = { prompt, provider };
+    return this.http.post<AiGenerateResponse>(`${this.apiUrl}/generate`, payload);
   }
 
   // AI Task Breakdown

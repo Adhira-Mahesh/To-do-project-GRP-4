@@ -1,5 +1,6 @@
 import { AiPriorityComponent } from './ai-priority.component';
 import { SmartTaskBar } from './components/smart-task-bar/smart-task-bar';
+import { AiAssistantComponent } from './components/ai-assistant/ai-assistant';
 import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -38,7 +39,7 @@ export interface DueNotice {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, AiPriorityComponent, SmartTaskBar],
+  imports: [CommonModule, FormsModule, AiPriorityComponent, SmartTaskBar, AiAssistantComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   host: {
@@ -63,7 +64,7 @@ export class App implements OnInit {
   authError = signal('');
 
   // APPLICATION NAVIGATION
-  activeView = signal<'dashboard' | 'tasks' | 'admin'>('dashboard');
+  activeView = signal<'dashboard' | 'tasks' | 'admin' | 'ai'>('dashboard');
 
   // TASK DATA AND UI STATE
   tasks = signal<Task[]>([]);
@@ -542,7 +543,7 @@ logout(): void {
 }
 
 // NAVIGATION
-switchView(view: 'dashboard' | 'tasks' | 'admin'): void {
+switchView(view: 'dashboard' | 'tasks' | 'admin' | 'ai'): void {
   if(
     view === 'admin' &&
   this.authService.currentUser()?.role !== 'admin'
