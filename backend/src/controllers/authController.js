@@ -92,8 +92,10 @@ export async function register(request, reply) {
   }
 }
 
-// POST /api/auth/login
-export async function login(request, reply) {
+/**
+ * Shared authentication handler for user and admin login endpoints.
+ */
+async function authenticateUser(request, reply, { requireAdmin = false } = {}) {
   try {
     const { email, password } = request.body || {};
 
@@ -126,6 +128,13 @@ export async function login(request, reply) {
       });
     }
 
+    if (requireAdmin && user.role !== 'admin') {
+      return reply.code(403).send({
+        success: false,
+        message: 'Administrator access required. Please use the user login page.'
+      });
+    }
+
     const token = request.server.jwt.sign({
       sub: user.id,
       email: user.email,
@@ -134,7 +143,7 @@ export async function login(request, reply) {
 
     return {
       success: true,
-      message: 'Login successful.',
+      message: requireAdmin ? 'Admin login successful.' : 'Login successful.',
       token,
       user: {
         id: user.id,
@@ -150,6 +159,16 @@ export async function login(request, reply) {
       message: 'Unable to log in.'
     });
   }
+}
+
+// POST /api/auth/login
+export async function login(request, reply) {
+  return authenticateUser(request, reply);
+}
+
+// POST /api/auth/admin/login
+export async function adminLogin(request, reply) {
+  return authenticateUser(request, reply, { requireAdmin: true });
 }
 
 // GET /api/auth/me

@@ -5,6 +5,8 @@ import db from './database/knex.js';
 import taskRoutes from './routes/taskRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import voiceRoutes from './routes/voiceRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
 import priorityAiRoutes from './routes/ai.routes.js';
 import taskBreakdownAiRoutes from './routes/aiRoutes.js';
 
@@ -72,8 +74,14 @@ export async function buildApp(opts = {}) {
   await app.register(priorityAiRoutes, { prefix: '/api' });
   await app.register(taskBreakdownAiRoutes, { prefix: '/api/ai' });
 
-  // Register Admin REST API routes under /api/admin
+  // Admin REST API
   await app.register(adminRoutes, { prefix: '/api/admin' });
+
+  // Voice AI REST API
+  await app.register(voiceRoutes, { prefix: '/api/voice' });
+
+  // Notification REST API
+  await app.register(notificationRoutes, { prefix: '/api/notifications' });
 
   app.get('/api/health', async (request, reply) => {
     try {

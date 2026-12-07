@@ -6,7 +6,7 @@ export async function askGrok(prompt) {
     baseURL: "https://api.groq.com/openai/v1",
   });
   const response = await client.chat.completions.create({
-    model: "openai/gpt-oss-20b", 
+    model: "openai/gpt-oss-20b",
     messages: [
       { role: "system", content: "You are a helpful task assistant." },
       { role: "user", content: prompt },

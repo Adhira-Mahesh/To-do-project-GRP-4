@@ -1,0 +1,328 @@
+<div class="voice-backdrop" *ngIf="isOpen" (click)="close()">
+  <section
+    class="voice-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="voice-assistant-title"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="voice-header">
+      <div>
+        <span class="voice-badge">AI Voice Assistant</span>
+        <h2 id="voice-assistant-title">Speak to Manage Tasks</h2>
+      </div>
+
+      <div class="voice-header-actions">
+        <select
+          class="voice-lang-select"
+          aria-label="AI provider"
+          [(ngModel)]="provider"
+        >
+          <option value="gemini">Gemini AI</option>
+          <option value="groq">Groq AI</option>
+        </select>
+
+        <select
+          class="voice-lang-select"
+          aria-label="Voice language"
+          [(ngModel)]="language"
+        >
+          <option value="en">English (en-IN)</option>
+          <option value="hi">Hindi (hi-IN)</option>
+          <option value="mr">Marathi (mr-IN)</option>
+        </select>
+
+        <button
+          type="button"
+          class="voice-tts-btn"
+          [class.active]="speakFeedback"
+          (click)="speakFeedback = !speakFeedback"
+          title="Toggle spoken voice feedback"
+        >
+          {{ speakFeedback ? 'Voice On' : 'Muted' }}
+        </button>
+
+        <button
+          type="button"
+          class="voice-close-btn"
+          aria-label="Close voice assistant"
+          (click)="close()"
+        >
+          &times;
+        </button>
+      </div>
+    </header>
+
+    <div class="voice-body">
+      <div class="voice-controls">
+        <button
+          type="button"
+          class="mic-btn mic-btn-live"
+          [class.is-active]="isListeningLive()"
+          [disabled]="!speechRecognitionSupported || isProcessing()"
+          (click)="toggleLiveSpeech()"
+        >
+          {{ isListeningLive() ? 'Stop Live Mic' : 'Live Mic' }}
+        </button>
+
+        <button
+          type="button"
+          class="mic-btn mic-btn-record"
+          [class.is-active]="isRecordingAudio()"
+          [disabled]="!mediaRecorderSupported || isProcessing()"
+          (click)="toggleAudioRecording()"
+        >
+          {{ isRecordingAudio() ? 'Stop & Transcribe' : 'Record Audio' }}
+        </button>
+      </div>
+
+      <p class="voice-status" *ngIf="statusMessage()">{{ statusMessage() }}</p>
+      <div class="voice-error" *ngIf="errorMessage()">{{ errorMessage() }}</div>
+
+      <div class="transcript-box">
+        <label class="form-label" for="voice-transcript-input">
+          Voice Transcript / Command
+        </label>
+        <textarea
+          id="voice-transcript-input"
+          class="form-textarea"
+          rows="3"
+          [(ngModel)]="transcript"
+          placeholder='Say or type e.g. "Submit my college assignment next Monday at 10 AM, high priority, remind me one day before"'
+        ></textarea>
+
+        <div class="transcript-actions">
+          <button
+            type="button"
+            class="btn-secondary-sm"
+            (click)="resetAssistant()"
+            [disabled]="isProcessing() || isSaving()"
+          >
+            Clear
+          </button>
+
+          <button
+            type="button"
+            class="btn-primary-sm"
+            (click)="analyzeTranscript()"
+            [disabled]="!transcript.trim() || isProcessing()"
+          >
+            {{ isProcessing() ? 'Analyzing...' : '✨ Extract Task / Run Command' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="sample-chips" *ngIf="!interpretation()">
+        <span class="sample-label">Try saying:</span>
+        <button
+          type="button"
+          class="sample-chip"
+          *ngFor="let sample of sampleCommands"
+          (click)="useSample(sample)"
+        >
+          "{{ sample }}"
+        </button>
+      </div>
+
+      <!-- EXTRACTED ACTION PREVIEW & CONFIRMATION -->
+      <section class="preview-card" *ngIf="interpretation() as result">
+        <div class="preview-header">
+          <div>
+            <span class="intent-pill intent-{{ result.intent }}">
+              {{ result.intent | uppercase }}
+            </span>
+            <span class="provider-pill">
+              {{ result.provider === 'gemini' ? 'Gemini AI' : result.provider === 'groq' ? 'Groq AI' : 'Smart Local AI' }}
+            </span>
+          </div>
+          <p class="assistant-message">{{ result.assistantMessage }}</p>
+        </div>
+
+        <!-- CREATE / UPDATE / REMIND FORM -->
+        <div
+          class="preview-form"
+          *ngIf="result.intent === 'create' || result.intent === 'update' || result.intent === 'remind'"
+        >
+          <div class="form-group">
+            <label class="form-label" for="voice-task-title">Task Title *</label>
+            <input
+              id="voice-task-title"
+              class="form-input"
+              type="text"
+              [(ngModel)]="draftTitle"
+              maxlength="255"
+            >
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="voice-task-desc">Description</label>
+            <textarea
+              id="voice-task-desc"
+              class="form-textarea"
+              rows="2"
+              [(ngModel)]="draftDescription"
+            ></textarea>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="voice-due-date">Due Date</label>
+              <input
+                id="voice-due-date"
+                class="form-input"
+                type="date"
+                [(ngModel)]="draftDueDate"
+              >
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="voice-due-time">Due Time</label>
+              <input
+                id="voice-due-time"
+                class="form-input"
+                type="time"
+                [(ngModel)]="draftDueTime"
+              >
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="voice-priority">Priority</label>
+              <select
+                id="voice-priority"
+                class="form-select"
+                [(ngModel)]="draftPriority"
+              >
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="voice-status">Status</label>
+              <select
+                id="voice-status"
+                class="form-select"
+                [(ngModel)]="draftStatus"
+              >
+                <option value="pending">Pending</option>
+                <option value="completed">Completed</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="voice-reminder">
+              Reminder {{ result.task.reminderLabel ? '(' + result.task.reminderLabel + ')' : '' }}
+            </label>
+            <input
+              id="voice-reminder"
+              class="form-input"
+              type="datetime-local"
+              [(ngModel)]="draftReminderLocal"
+            >
+            <div class="reminder-presets">
+              <button type="button" class="preset-btn" (click)="applyReminderPreset(1440)">
+                1 day before
+              </button>
+              <button type="button" class="preset-btn" (click)="applyReminderPreset(120)">
+                2 hours before
+              </button>
+              <button type="button" class="preset-btn" (click)="applyReminderPreset(30)">
+                30 min before
+              </button>
+              <button type="button" class="preset-btn" (click)="clearReminder()">
+                No reminder
+              </button>
+            </div>
+          </div>
+
+          <div class="confirm-actions">
+            <button
+              type="button"
+              class="btn-secondary-sm"
+              (click)="interpretation.set(null)"
+              [disabled]="isSaving()"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="btn-primary-sm"
+              (click)="confirmAction()"
+              [disabled]="isSaving()"
+            >
+              {{
+                isSaving()
+                  ? 'Saving...'
+                  : result.intent === 'create'
+                    ? 'Confirm & Create Task'
+                    : result.intent === 'remind'
+                      ? 'Confirm & Set Reminder'
+                      : 'Confirm & Update Task'
+              }}
+            </button>
+          </div>
+        </div>
+
+        <!-- DELETE CONFIRMATION -->
+        <div class="delete-confirm-box" *ngIf="result.intent === 'delete'">
+          <p>
+            Are you sure you want to permanently delete
+            <strong>"{{ result.targetTaskTitle }}"</strong>?
+          </p>
+          <div class="confirm-actions">
+            <button
+              type="button"
+              class="btn-secondary-sm"
+              (click)="interpretation.set(null)"
+              [disabled]="isSaving()"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="btn-danger-sm"
+              (click)="confirmAction()"
+              [disabled]="isSaving()"
+            >
+              {{ isSaving() ? 'Deleting...' : 'Confirm Delete' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- LIST RESULTS -->
+        <div class="list-results-box" *ngIf="result.intent === 'list'">
+          <p class="empty-results" *ngIf="result.matchedTasks.length === 0">
+            No matching tasks found.
+          </p>
+          <ul class="matched-list" *ngIf="result.matchedTasks.length > 0">
+            <li *ngFor="let item of result.matchedTasks">
+              <div>
+                <strong>{{ item.title }}</strong>
+                <span class="matched-meta">
+                  {{ item.priority | titlecase }} · {{ item.status | titlecase }}
+                  <ng-container *ngIf="item.due_date">
+                    · Due {{ item.due_date | date:'mediumDate':'UTC' }}
+                  </ng-container>
+                </span>
+              </div>
+            </li>
+          </ul>
+          <div class="confirm-actions">
+            <button type="button" class="btn-primary-sm" (click)="openMatchedInTasks()">
+              Apply Filter in My Tasks
+            </button>
+          </div>
+        </div>
+
+        <!-- CLARIFY -->
+        <div class="clarify-box" *ngIf="result.intent === 'clarify'">
+          <p>{{ result.clarificationQuestion || 'Please clarify or repeat your voice command.' }}</p>
+        </div>
+      </section>
+    </div>
+  </section>
+</div>
