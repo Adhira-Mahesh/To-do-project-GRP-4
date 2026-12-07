@@ -612,88 +612,179 @@ export function interpretVoiceCommandLocally({
 }
 
 /**
- * Transcribe recorded audio using OpenAI's Speech-to-Text REST API.
+ * Transcribe recorded audio using the selected Gemini or Groq provider.
  */
 export async function transcribeAudioBuffer({
   buffer,
   mimeType = 'audio/webm',
   fileName = 'recording.webm',
-  language
+  language,
+  provider = 'gemini'
 }) {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    const err = new Error(
-      'OPENAI_API_KEY is not configured on the backend. Use Live Browser Speech or type your command.'
-    );
-    err.statusCode = 503;
-    err.code = 'OPENAI_NOT_CONFIGURED';
+  if (!['gemini', 'groq'].includes(provider)) {
+    const err = new Error('Unsupported voice provider. Choose Gemini or Groq.');
+    err.statusCode = 400;
+    err.code = 'INVALID_VOICE_PROVIDER';
     throw err;
   }
 
-  const preferredModel = process.env.OPENAI_TRANSCRIBE_MODEL || 'gpt-4o-mini-transcribe';
-  const modelsToTry = preferredModel === 'whisper-1'
-    ? ['whisper-1']
-    : [preferredModel, 'whisper-1'];
+  if (provider === 'gemini') {
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
 
-  let lastError = null;
-
-  for (const model of modelsToTry) {
-    const formData = new FormData();
-    const audioFile = new File([buffer], fileName, { type: mimeType });
-    formData.append('file', audioFile);
-    formData.append('model', model);
-    if (language && ['en', 'hi', 'mr'].includes(language)) {
-      formData.append('language', language);
+    if (!apiKey) {
+      const err = new Error('GEMINI_API_KEY is not configured on the backend.');
+      err.statusCode = 503;
+      err.code = 'GEMINI_NOT_CONFIGURED';
+      throw err;
     }
 
-    const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`
-      },
-      body: formData,
-      signal: AbortSignal.timeout(30000)
-    });
+    const model = process.env.GEMINI_VOICE_MODEL || 'gemini-3.5-flash-lite';
+    const languageName = {
+      en: 'English',
+      hi: 'Hindi',
+      mr: 'Marathi'
+    }[language] || 'the spoken language';
 
-    if (response.ok) {
-      const data = await response.json();
-      return {
-        transcript: (data.text || '').trim(),
-        provider: 'openai',
-        model
-      };
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              {
+                text: `Transcribe this audio accurately in ${languageName}. Return only the spoken words, without explanations or extra formatting.`
+              },
+              {
+                inline_data: {
+                  mime_type: mimeType,
+                  data: buffer.toString('base64')
+                }
+              }
+            ]
+          }],
+          generationConfig: {
+            temperature: 0
+          }
+        }),
+        signal: AbortSignal.timeout(45000)
+      }
+    );
+
+    if (!response.ok) {
+      const errorBody = await response.text();
+      const err = new Error(`Gemini transcription failed (${response.status}): ${errorBody}`);
+      err.statusCode = response.status >= 500 ? 502 : response.status;
+      throw err;
     }
 
-    const errorBody = await response.text();
-    lastError = new Error(`OpenAI transcription failed (${response.status}): ${errorBody}`);
-    lastError.statusCode = response.status >= 500 ? 502 : response.status;
+    const data = await response.json();
+    const transcript = (data.candidates?.[0]?.content?.parts || [])
+      .map((part) => part.text || '')
+      .join('')
+      .trim();
 
-    if (response.status !== 400 && response.status !== 404) {
-      break;
+    if (!transcript) {
+      const err = new Error('Gemini returned an empty transcription.');
+      err.statusCode = 502;
+      throw err;
     }
+
+    return { transcript, provider: 'gemini', model };
   }
 
-  throw lastError;
+  const apiKey = process.env.GROQ_API_KEY?.trim();
+
+  if (!apiKey) {
+    const err = new Error('GROQ_API_KEY is not configured on the backend.');
+    err.statusCode = 503;
+    err.code = 'GROQ_NOT_CONFIGURED';
+    throw err;
+  }
+
+  const model = process.env.GROQ_TRANSCRIBE_MODEL || 'whisper-large-v3-turbo';
+  const formData = new FormData();
+  const audioFile = new File([buffer], fileName, { type: mimeType });
+
+  formData.append('file', audioFile);
+  formData.append('model', model);
+
+  if (language && ['en', 'hi', 'mr'].includes(language)) {
+    formData.append('language', language);
+  }
+
+  const response = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`
+    },
+    body: formData,
+    signal: AbortSignal.timeout(45000)
+  });
+
+  if (!response.ok) {
+    const errorBody = await response.text();
+    const err = new Error(`Groq transcription failed (${response.status}): ${errorBody}`);
+    err.statusCode = response.status >= 500 ? 502 : response.status;
+    throw err;
+  }
+
+  const data = await response.json();
+
+  return {
+    transcript: (data.text || '').trim(),
+    provider: 'groq',
+    model
+  };
 }
 
 /**
  * Interpret a natural language voice transcript into a structured task action.
+ */
+/**
+ * Interpret a natural language voice transcript using Gemini or Groq.
  */
 export async function interpretVoiceCommand({
   transcript,
   tasks = [],
   language = 'en',
   timezone = 'UTC',
-  referenceDate = new Date()
+  referenceDate = new Date(),
+  provider = 'gemini'
 }) {
-  const apiKey = process.env.OPENAI_API_KEY;
   const refDate = referenceDate instanceof Date ? referenceDate : new Date(referenceDate);
 
-  if (!apiKey) {
-    return interpretVoiceCommandLocally({ transcript, tasks, referenceDate: refDate });
+  if (!['gemini', 'groq'].includes(provider)) {
+    const fallback = interpretVoiceCommandLocally({
+      transcript, tasks, referenceDate: refDate
+    });
+    return {
+      ...fallback,
+      provider: 'local',
+      fallbackReason: 'Unsupported voice provider.'
+    };
   }
 
-  const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+  const apiKey = provider === 'gemini'
+    ? process.env.GEMINI_API_KEY?.trim()
+    : process.env.GROQ_API_KEY?.trim();
+
+  if (!apiKey) {
+    const fallback = interpretVoiceCommandLocally({
+      transcript, tasks, referenceDate: refDate
+    });
+    return {
+      ...fallback,
+      provider: 'local',
+      fallbackReason: `${provider.toUpperCase()} API key is not configured.`
+    };
+  }
+
+  const model = provider === 'gemini'
+    ? (process.env.GEMINI_VOICE_MODEL || 'gemini-3.5-flash-lite')
+    : (process.env.GROQ_VOICE_MODEL || 'openai/gpt-oss-20b');
+
   const taskContext = tasks.slice(0, 40).map((task) => ({
     id: task.id,
     title: task.title,
@@ -726,50 +817,111 @@ export async function interpretVoiceCommand({
     '4. For relative reminders like "1 day before" or "2 hours before", compute task.reminderAt relative to the task dueDate+dueTime (or target task due_date).',
     '5. If creating a task, generate a concise, action-oriented task.title and a helpful short task.description.',
     '6. Keep assistantMessage concise and natural (suitable for text-to-speech playback).',
+    '7. Return valid JSON matching the requested task-action schema. Use null for unspecified values.',
     '',
     `Existing user tasks JSON: ${JSON.stringify(taskContext)}`
   ].join('\n');
 
   try {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`
-      },
-      body: JSON.stringify({
-        model,
-        temperature: 0.1,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: transcript }
-        ],
-        response_format: {
-          type: 'json_schema',
-          json_schema: {
-            name: 'voice_task_action',
-            strict: true,
-            schema: VOICE_ACTION_SCHEMA
-          }
-        }
-      }),
-      signal: AbortSignal.timeout(30000)
-    });
+    let response;
+    let content;
 
-    if (!response.ok) {
-      throw new Error(`OpenAI chat failed with status ${response.status}`);
+    if (provider === 'gemini') {
+      response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: systemPrompt }]
+            },
+            contents: [{
+              role: 'user',
+              parts: [{ text: transcript }]
+            }],
+            generationConfig: {
+              temperature: 0.1,
+              responseMimeType: 'application/json'
+            }
+          }),
+          signal: AbortSignal.timeout(30000)
+        }
+      );
+
+      if (!response.ok) {
+        const errorBody = await response.text();
+        throw new Error(`Gemini interpretation failed (${response.status}): ${errorBody}`);
+      }
+
+      const data = await response.json();
+      content = data?.candidates?.[0]?.content?.parts
+        ?.map((part) => part.text || '')
+        .join('');
+    } else {
+      response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.1,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: transcript }
+          ],
+          response_format: { type: 'json_object' }
+        }),
+        signal: AbortSignal.timeout(30000)
+      });
+
+      if (!response.ok) {
+        const errorBody = await response.text();
+        throw new Error(`Groq interpretation failed (${response.status}): ${errorBody}`);
+      }
+
+      const data = await response.json();
+      content = data?.choices?.[0]?.message?.content;
     }
 
-    const data = await response.json();
-    const content = data?.choices?.[0]?.message?.content;
     if (!content) {
-      throw new Error('Empty response from OpenAI');
+      throw new Error(`Empty response from ${provider}.`);
     }
 
     const parsed = JSON.parse(content);
+
+    if (!parsed || typeof parsed !== 'object' || !parsed.intent) {
+      throw new Error(`${provider} returned an invalid task action.`);
+    }
+
+    if (parsed.task && typeof parsed.task === 'object') {
+      const dueDateIso = parsed.task.dueDate
+        ? combineDateAndTimeIso(
+            parsed.task.dueDate,
+            parsed.task.dueTime || '09:00'
+          )
+        : null;
+
+      const extractedReminder = extractReminderOffset(
+        transcript,
+        dueDateIso,
+        refDate
+      );
+
+      if (extractedReminder.reminderAt) {
+        parsed.task = {
+          ...parsed.task,
+          reminderAt: extractedReminder.reminderAt,
+          reminderLabel: extractedReminder.reminderLabel
+        };
+      }
+    }
+
     return {
       ...parsed,
-      provider: 'openai',
+      provider,
       model
     };
   } catch (error) {
@@ -778,8 +930,10 @@ export async function interpretVoiceCommand({
       tasks,
       referenceDate: refDate
     });
+
     return {
       ...fallback,
+      provider: 'local',
       fallbackReason: error.message
     };
   }

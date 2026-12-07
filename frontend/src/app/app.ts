@@ -1216,6 +1216,34 @@ this.taskService.updateTask(task.id, {
     this.isVoiceAssistantOpen.set(false);
   }
 
+  onReviewVoiceTaskInAddForm(draft: {
+    title: string;
+    description: string;
+    dueDate: string;
+    dueTime: string;
+    priority: TaskPriority;
+    status: TaskStatus;
+    reminderAt: string;
+  }): void {
+    this.resetForm();
+
+    this.taskForm = {
+      ...this.taskForm,
+      title: draft.title,
+      description: draft.description,
+      due_date: draft.dueDate || null,
+      priority: draft.priority,
+      status: draft.status
+    };
+
+    this.taskModalDueTime = draft.dueTime || '';
+    this.taskModalReminder = draft.reminderAt || '';
+    this.taskModalCreatedVia = 'voice';
+
+    this.isVoiceAssistantOpen.set(false);
+    this.isModalOpen.set(true);
+  }
+
   onVoiceTasksChanged(): void {
     this.loadTasks();
     this.loadNotifications();

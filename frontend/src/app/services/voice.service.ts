@@ -5,6 +5,7 @@ import { Task, TaskPriority, TaskStatus } from './task.service';
 
 export type VoiceIntent = 'create' | 'list' | 'update' | 'delete' | 'remind' | 'clarify';
 export type VoiceLanguage = 'en' | 'hi' | 'mr';
+export type VoiceProvider = 'gemini' | 'groq';
 
 export interface VoiceTaskDraft {
   title: string | null;
@@ -69,7 +70,8 @@ export class VoiceService {
 
   transcribeAudio(
     audioBlob: Blob,
-    language: VoiceLanguage = 'en'
+    language: VoiceLanguage = 'en',
+    provider: VoiceProvider = 'gemini'
   ): Observable<{ success: boolean; transcript: string; provider: string }> {
     const contentType = audioBlob.type || 'audio/webm';
     const headers = new HttpHeaders({
@@ -77,7 +79,7 @@ export class VoiceService {
     });
 
     return this.http.post<{ success: boolean; transcript: string; provider: string }>(
-      `${this.voiceApiUrl}/transcribe?language=${encodeURIComponent(language)}`,
+      `${this.voiceApiUrl}/transcribe?language=${encodeURIComponent(language)}&provider=${encodeURIComponent(provider)}`,
       audioBlob,
       { headers }
     );
@@ -85,7 +87,8 @@ export class VoiceService {
 
   interpretCommand(
     transcript: string,
-    language: VoiceLanguage = 'en'
+    language: VoiceLanguage = 'en',
+    provider: VoiceProvider = 'gemini'
   ): Observable<VoiceInterpretation> {
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     return this.http
@@ -94,6 +97,7 @@ export class VoiceService {
         {
           transcript,
           language,
+          provider,
           timezone,
           referenceDate: new Date().toISOString()
         }

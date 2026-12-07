@@ -17,6 +17,7 @@ import {
 import {
   VoiceInterpretation,
   VoiceLanguage,
+  VoiceProvider,
   VoiceService
 } from '../services/voice.service';
 
@@ -48,6 +49,15 @@ export class VoiceAssistantComponent implements OnDestroy {
   @Input() isOpen = false;
   @Output() closed = new EventEmitter<void>();
   @Output() tasksChanged = new EventEmitter<void>();
+  @Output() reviewTaskInAddForm = new EventEmitter<{
+    title: string;
+    description: string;
+    dueDate: string;
+    dueTime: string;
+    priority: TaskPriority;
+    status: TaskStatus;
+    reminderAt: string;
+  }>();
   @Output() applyListFilter = new EventEmitter<{
     status?: 'all' | TaskStatus;
     priority?: 'all' | TaskPriority;
@@ -55,6 +65,7 @@ export class VoiceAssistantComponent implements OnDestroy {
   }>();
 
   language: VoiceLanguage = 'en';
+  provider: VoiceProvider = 'gemini';
   transcript = '';
   speakFeedback = true;
 
@@ -234,7 +245,7 @@ export class VoiceAssistantComponent implements OnDestroy {
     this.isProcessing.set(true);
     this.statusMessage.set('Transcribing audio...');
 
-    this.voiceService.transcribeAudio(blob, this.language).subscribe({
+    this.voiceService.transcribeAudio(blob, this.language, this.provider).subscribe({
       next: (res) => {
         this.isProcessing.set(false);
         this.statusMessage.set('');
@@ -270,7 +281,7 @@ export class VoiceAssistantComponent implements OnDestroy {
     this.isProcessing.set(true);
     this.statusMessage.set('Understanding your command...');
 
-    this.voiceService.interpretCommand(cleaned, this.language).subscribe({
+    this.voiceService.interpretCommand(cleaned, this.language, this.provider).subscribe({
       next: (result) => {
         this.isProcessing.set(false);
         this.statusMessage.set('');
@@ -323,32 +334,21 @@ export class VoiceAssistantComponent implements OnDestroy {
         return;
       }
 
-      this.isSaving.set(true);
-      this.taskService.createTask({
+      this.reviewTaskInAddForm.emit({
         title: this.draftTitle.trim(),
-        description: this.draftDescription.trim() || null,
+        description: this.draftDescription.trim(),
+        dueDate: this.draftDueDate,
+        dueTime: this.draftDueTime,
         priority: this.draftPriority,
         status: this.draftStatus,
-        due_date: this.buildDueDateIso(),
-        reminder_at: this.buildReminderIso(),
-        created_via: 'voice'
-      }).subscribe({
-        next: (created) => {
-          this.isSaving.set(false);
-          this.statusMessage.set(`Saved task "${created.title}".`);
-          this.speakText(`Task ${created.title} has been created.`);
-          this.tasksChanged.emit();
-          this.interpretation.set(null);
-          this.transcript = '';
-        },
-        error: (err) => {
-          this.isSaving.set(false);
-          this.errorMessage.set(err.error?.message || 'Unable to save task.');
-        }
+        reminderAt: this.draftReminderLocal
       });
+
+      this.statusMessage.set('Task details transferred to Add Task. Review and save there.');
+      this.speakText('Task details are ready in the Add Task form.');
+      this.close();
       return;
     }
-
     if ((current.intent === 'update' || current.intent === 'remind') && current.targetTaskId) {
       this.isSaving.set(true);
       const payload: Partial<Task> = {

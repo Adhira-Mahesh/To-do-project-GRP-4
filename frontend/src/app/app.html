@@ -144,13 +144,13 @@
     <div class="navbar-actions">
 
       <button type="button" class="btn btn-voice" (click)="openVoiceAssistant()">
-        ðŸŽ¤ Voice AI
+        Voice AI
       </button>
 
       <div class="notification-menu">
         <button type="button" class="btn btn-secondary notification-btn" (click)="toggleNotifications()"
           aria-label="Reminders and notifications">
-          ðŸ””
+          Notifications
           <span class="notification-count" *ngIf="unreadNotificationCount() > 0">
             {{ unreadNotificationCount() }}
           </span>
@@ -197,7 +197,7 @@
       </button>
 
       <button type="button" class="btn-theme" (click)="toggleTheme()">
-        {{ isDarkMode() ? 'Î“Ã¿Ã‡âˆ©â••Ã… Light Mode' : 'â‰¡Æ’Ã®Ã– Dark Mode' }}
+        {{ isDarkMode() ? 'Light Mode' : 'Dark Mode' }}
       </button>
 
       <div class="user-profile">
@@ -372,11 +372,11 @@
               </span>
 
               <span class="badge badge-voice" *ngIf="task.created_via && task.created_via !== 'manual'">
-                ðŸŽ¤ {{ task.created_via | titlecase }}
+                Voice: {{ task.created_via | titlecase }}
               </span>
 
               <span class="task-due-date" *ngIf="task.reminder_at">
-                ðŸ”” {{ task.reminder_at | date:'short' }}
+                Reminder: {{ task.reminder_at | date:'short' }}
               </span>
 
             </div>
@@ -817,11 +817,11 @@
             </span>
 
             <span class="badge badge-voice" *ngIf="task.created_via && task.created_via !== 'manual'">
-              ðŸŽ¤ {{ task.created_via | titlecase }}
+              Voice: {{ task.created_via | titlecase }}
             </span>
 
             <span class="task-due-date" *ngIf="task.reminder_at">
-              ðŸ”” {{ task.reminder_at | date:'short' }}
+              Reminder: {{ task.reminder_at | date:'short' }}
             </span>
 
           </div>
@@ -971,7 +971,7 @@
 
           <div class="modal-voice-bar">
             <button type="button" class="btn btn-sm btn-voice" (click)="speakTaskIntoModal()">
-              {{ isModalVoiceListening() ? 'â¹ Listening... Click to Stop' : 'ðŸŽ¤ Speak Task to Auto-Fill' }}
+              {{ isModalVoiceListening() ? 'Listening... Click to Stop' : 'Speak Task to Auto-Fill' }}
             </button>
             <span class="modal-voice-hint">Tap microphone to speak title, date, priority & reminder</span>
           </div>
@@ -1005,7 +1005,7 @@
 
             <div class="ai-breakdown-heading">
               <div>
-                <h3>Î“Â£Â¿ AI Task Assistant</h3>
+                <h3>AI Task Assistant</h3>
                 <p>Turn your task into smaller, actionable steps.</p>
               </div>
             </div>
@@ -1030,7 +1030,7 @@
 
               {{ isAiLoading()
               ? 'Generating breakdown...'
-              : 'Î“Â£Â¿ Break down with AI' }}
+              : 'Break down with AI' }}
             </button>
 
             <!-- AI LOADING -->
@@ -1297,6 +1297,7 @@
     [isOpen]="isVoiceAssistantOpen()"
     (closed)="closeVoiceAssistant()"
     (tasksChanged)="onVoiceTasksChanged()"
+  (reviewTaskInAddForm)="onReviewVoiceTaskInAddForm($event)"
     (applyListFilter)="onApplyVoiceFilter($event)"
   ></app-voice-assistant>
 

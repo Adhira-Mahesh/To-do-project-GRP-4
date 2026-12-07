@@ -43,6 +43,7 @@ export async function transcribeVoice(request, reply) {
     let mimeType = 'audio/webm';
     let fileName = 'recording.webm';
     let language = request.query?.language;
+    let provider = request.query?.provider || 'gemini';
 
     if (Buffer.isBuffer(request.body)) {
       buffer = request.body;
@@ -53,6 +54,7 @@ export async function transcribeVoice(request, reply) {
       mimeType = request.body.mimeType || mimeType;
       fileName = request.body.fileName || fileName;
       language = request.body.language || language;
+      provider = request.body.provider || provider;
     }
 
     if (!buffer || buffer.length === 0) {
@@ -66,7 +68,8 @@ export async function transcribeVoice(request, reply) {
       buffer,
       mimeType,
       fileName,
-      language
+      language,
+      provider
     });
 
     return reply.code(200).send({
@@ -94,7 +97,8 @@ export async function interpretVoice(request, reply) {
       transcript,
       language = 'en',
       timezone = 'UTC',
-      referenceDate
+      referenceDate,
+      provider = 'gemini'
     } = request.body || {};
 
     if (typeof transcript !== 'string' || !transcript.trim()) {
@@ -117,7 +121,8 @@ export async function interpretVoice(request, reply) {
       tasks: userTasks,
       language,
       timezone,
-      referenceDate: validRefDate
+      referenceDate: validRefDate,
+      provider
     });
 
     let matchedTasks = [];

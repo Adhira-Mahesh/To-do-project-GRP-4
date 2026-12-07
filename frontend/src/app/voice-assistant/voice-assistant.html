@@ -15,6 +15,15 @@
       <div class="voice-header-actions">
         <select
           class="voice-lang-select"
+          aria-label="AI provider"
+          [(ngModel)]="provider"
+        >
+          <option value="gemini">Gemini AI</option>
+          <option value="groq">Groq AI</option>
+        </select>
+
+        <select
+          class="voice-lang-select"
           aria-label="Voice language"
           [(ngModel)]="language"
         >
@@ -30,7 +39,7 @@
           (click)="speakFeedback = !speakFeedback"
           title="Toggle spoken voice feedback"
         >
-          {{ speakFeedback ? '🔊 Voice On' : '🔇 Muted' }}
+          {{ speakFeedback ? 'Voice On' : 'Muted' }}
         </button>
 
         <button
@@ -53,7 +62,7 @@
           [disabled]="!speechRecognitionSupported || isProcessing()"
           (click)="toggleLiveSpeech()"
         >
-          {{ isListeningLive() ? '⏹ Stop Live Mic' : '🎤 Live Mic (Browser)' }}
+          {{ isListeningLive() ? 'Stop Live Mic' : 'Live Mic' }}
         </button>
 
         <button
@@ -63,7 +72,7 @@
           [disabled]="!mediaRecorderSupported || isProcessing()"
           (click)="toggleAudioRecording()"
         >
-          {{ isRecordingAudio() ? '⏹ Stop & Transcribe' : '🎙️ Record Audio (OpenAI)' }}
+          {{ isRecordingAudio() ? 'Stop & Transcribe' : 'Record Audio' }}
         </button>
       </div>
 
@@ -123,7 +132,7 @@
               {{ result.intent | uppercase }}
             </span>
             <span class="provider-pill">
-              {{ result.provider === 'openai' ? 'OpenAI Structured AI' : 'Smart Local AI' }}
+              {{ result.provider === 'gemini' ? 'Gemini AI' : result.provider === 'groq' ? 'Groq AI' : 'Smart Local AI' }}
             </span>
           </div>
           <p class="assistant-message">{{ result.assistantMessage }}</p>
