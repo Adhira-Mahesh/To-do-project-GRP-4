@@ -379,11 +379,13 @@ export class VoiceAssistantComponent implements OnDestroy {
 
     if (current.intent === 'delete' && current.targetTaskId) {
       this.isSaving.set(true);
+      const deletedTitle = current.targetTaskTitle || 'task';
+
       this.taskService.deleteTask(current.targetTaskId).subscribe({
-        next: (deleted) => {
+        next: () => {
           this.isSaving.set(false);
-          this.statusMessage.set(`Deleted task "${deleted.title}".`);
-          this.speakText(`Deleted task ${deleted.title}.`);
+          this.statusMessage.set(`Deleted task "${deletedTitle}".`);
+          this.speakText(`Deleted task ${deletedTitle}.`);
           this.tasksChanged.emit();
           this.interpretation.set(null);
           this.transcript = '';

@@ -4,6 +4,21 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
+import { AiPriorityComponent } from './ai-priority.component';
+import { SmartTaskBar } from './components/smart-task-bar/smart-task-bar';
+import {
+  AiService,
+  AiBreakdown,
+  AiProvider
+} from './services/ai.service';
+
+export interface DueNotice {
+  total: number;
+  overdueCount: number;
+  dueTodayCount: number;
+  titles: string[];
+  dueIds: string[];
+}
 
 import {
   AdminService,
@@ -15,6 +30,7 @@ import {
 import {
   TaskService,
   Task,
+  TaskSubtask,
   TaskStatus,
   TaskPriority
 } from './services/task.service';
@@ -26,7 +42,7 @@ import { VoiceAssistantComponent } from './voice-assistant/voice-assistant';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, VoiceAssistantComponent],
+  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, VoiceAssistantComponent, AiPriorityComponent, SmartTaskBar],
   templateUrl: './app.html',
   styleUrl: './app.scss',
     host: {
@@ -52,6 +68,7 @@ export class App implements OnInit, OnDestroy {
   // APPLICATION NAVIGATION
   activeView = signal<'dashboard' | 'tasks' | 'admin'>('dashboard');
   isAdminLoginRoute = signal(false);
+  isAdminLogin = signal(false);
   private routerSub?: Subscription;
 
   // TASK DATA AND UI STATE
@@ -59,6 +76,13 @@ export class App implements OnInit, OnDestroy {
   isDarkMode = signal<boolean>(false);
   filterStatus = signal<'all' | TaskStatus>('all');
   filterPriority = signal<'all' | TaskPriority>('all');
+  filterReadiness = signal<'all' | 'ready' | 'blocked'>('all');
+  dueOnlyFilter = signal(false);
+  dueTaskIds = signal<string[]>([]);
+  selectedTask = signal<Task | null>(null);
+  isTaskDetailsOpen = signal(false);
+  isUpdatingSubtask = signal(false);
+  selectedDependsOn = signal<string[]>([]);
   searchQuery = signal('');
 
   isModalOpen = signal(false);
@@ -66,6 +90,12 @@ export class App implements OnInit, OnDestroy {
   isLoading = signal(false);
   isSaving = signal(false);
   errorMessage = signal('');
+  isAiLoading = signal(false);
+  aiError = signal('');
+  aiBreakdown = signal<AiBreakdown | null>(null);
+  selectedAiProvider = signal<AiProvider>('gemini');
+  aiResultProvider = signal<AiProvider | null>(null);
+  dueNotice = signal<DueNotice | null>(null);
 
   // VOICE AI & REMINDER NOTIFICATIONS STATE
   isVoiceAssistantOpen = signal(false);
@@ -129,6 +159,41 @@ export class App implements OnInit, OnDestroy {
   // TASK FORM
   taskForm: Task = this.createEmptyTask();
 
+  availableDependencyOptions = computed(() => {
+    const currentId = this.editingTaskId();
+    const allTasks = this.tasks();
+
+    if (!currentId) return allTasks.filter(t => !!t.id);
+
+    const downstreamMap = new Map<string, string[]>();
+
+    for (const task of allTasks) {
+      if (!task.id) continue;
+
+      for (const dependency of task.dependencies || []) {
+        if (!downstreamMap.has(dependency.id)) {
+          downstreamMap.set(dependency.id, []);
+        }
+        downstreamMap.get(dependency.id)!.push(task.id);
+      }
+    }
+
+    const excluded = new Set<string>([currentId]);
+    const stack = [currentId];
+
+    while (stack.length > 0) {
+      const node = stack.pop()!;
+
+      for (const childId of downstreamMap.get(node) || []) {
+        if (!excluded.has(childId)) {
+          excluded.add(childId);
+          stack.push(childId);
+        }
+      }
+    }
+
+    return allTasks.filter(task => !!task.id && !excluded.has(task.id));
+  });
   // USER DASHBOARD STATISTICS
   totalTasks = computed(() => this.tasks().length);
 
@@ -156,6 +221,9 @@ export class App implements OnInit, OnDestroy {
   filteredTasks = computed(() => {
     const status = this.filterStatus();
     const priority = this.filterPriority();
+    const readiness = this.filterReadiness();
+    const onlyDue = this.dueOnlyFilter();
+    const dueIds = this.dueTaskIds();
     const query = this.searchQuery().trim().toLowerCase();
 
     return this.tasks().filter(task => {
@@ -165,39 +233,105 @@ export class App implements OnInit, OnDestroy {
       const matchesPriority =
         priority === 'all' || task.priority === priority;
 
+      const matchesDue =
+        !onlyDue || (!!task.id && dueIds.includes(task.id));
+
       const matchesSearch =
         !query ||
         task.title.toLowerCase().includes(query) ||
         (task.description || '').toLowerCase().includes(query);
 
-      return matchesStatus && matchesPriority && matchesSearch;
+      const blocked = this.isTaskBlocked(task);
+      const matchesReadiness =
+        readiness === 'all' ||
+        (readiness === 'blocked' && blocked) ||
+        (readiness === 'ready' && !blocked && task.status === 'pending');
+
+      return matchesStatus && matchesPriority &&
+        matchesReadiness && matchesDue && matchesSearch;
     });
   });
-
   // SERVICES
   constructor(
     public authService: AuthService,
     private taskService: TaskService,
     private adminService: AdminService,
     private voiceService: VoiceService,
-    private router: Router
+    private router: Router,
+    private aiService: AiService
   ) { }
 
   private isAdminLoginUrl(url: string): boolean {
     return url.split('?')[0].split('#')[0] === '/admin/login';
   }
 
+  isTaskBlocked(task: Task): boolean {
+    if (task.status === 'completed') return false;
+    if (typeof task.is_blocked === 'boolean') return task.is_blocked;
+    return (task.dependencies || []).some(dep => dep.status !== 'completed');
+  }
+
+  incompleteDependencies(task: Task) {
+    return (task.dependencies || []).filter(dep => dep.status !== 'completed');
+  }
+
+  isDependencySelected(taskId: string): boolean {
+    return this.selectedDependsOn().includes(taskId);
+  }
+
+  toggleDependencySelection(taskId: string): void {
+    this.selectedDependsOn.update(current =>
+      current.includes(taskId)
+        ? current.filter(id => id !== taskId)
+        : [...current, taskId]
+    );
+  }
+
+  removePrerequisite(task: Task, prereqId: string, event: Event): void {
+    event.stopPropagation();
+    if (!task.id) return;
+
+    const remainingIds = (task.dependencies || [])
+      .map(dependency => dependency.id)
+      .filter(id => id !== prereqId);
+
+    this.taskService.updateDependencies(task.id, remainingIds).subscribe({
+      next: () => this.loadTasks(),
+      error: (err: any) => this.errorMessage.set(
+        err?.error?.message || 'Failed to remove dependency.'
+      )
+    });
+  }
+
+  removeDependent(blockerTask: Task, dependentId: string, event: Event): void {
+    event.stopPropagation();
+    if (!blockerTask.id) return;
+
+    const childTask = this.tasks().find(task => task.id === dependentId);
+    const remainingIds = (childTask?.dependencies || [])
+      .map(dependency => dependency.id)
+      .filter(id => id !== blockerTask.id);
+
+    this.taskService.updateDependencies(dependentId, remainingIds).subscribe({
+      next: () => this.loadTasks(),
+      error: (err: any) => this.errorMessage.set(
+        err?.error?.message || 'Failed to remove dependency.'
+      )
+    });
+  }
   // INITIALIZE APPLICATION
   ngOnInit(): void {
     const savedTheme = localStorage.getItem('theme');
     this.isDarkMode.set(savedTheme === 'dark');
 
     this.isAdminLoginRoute.set(this.isAdminLoginUrl(this.router.url));
+    this.isAdminLogin.set(this.isAdminLoginRoute());
     this.routerSub = this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
       .subscribe(event => {
         const isAdminLogin = this.isAdminLoginUrl(event.urlAfterRedirects);
         this.isAdminLoginRoute.set(isAdminLogin);
+        this.isAdminLogin.set(isAdminLogin);
 
         const user = this.authService.currentUser();
         if (!isAdminLogin && user) {
@@ -271,11 +405,31 @@ export class App implements OnInit, OnDestroy {
       this.loginEmail.trim(),
       this.loginPassword
     ).subscribe({
-      next: () => {
+      next: response => {
         this.isAuthenticating.set(false);
         this.loginPassword = '';
-        this.activeView.set('dashboard');
-        this.loadTasks();
+
+        const expectedRole = this.isAdminLogin() ? 'admin' : 'user';
+
+        if (response.user.role !== expectedRole) {
+          this.authService.logout();
+          this.authError.set(
+            this.isAdminLogin()
+              ? 'Access denied. Admin account required.'
+              : 'Please use Admin Login for an administrator account.'
+          );
+          return;
+        }
+
+        if (expectedRole === 'admin') {
+          this.activeView.set('admin');
+          this.loadAdminDashboard();
+        } else {
+          this.activeView.set('dashboard');
+          this.loadTasks();
+          this.checkDueTasks();
+        }
+
         this.loadNotifications();
       },
       error: error => {
@@ -287,6 +441,61 @@ export class App implements OnInit, OnDestroy {
     });
   }
 
+  switchLoginType(isAdmin: boolean): void {
+    this.isAdminLogin.set(isAdmin);
+    this.authMode.set('login');
+    this.authError.set('');
+    this.loginPassword = '';
+  }
+
+  // DUE TASK NOTIFICATION
+  private checkDueTasks(): void {
+    this.taskService.getDueTasks().subscribe({
+      next: res => {
+        if (!res.total) {
+          this.dueNotice.set(null);
+          this.dueTaskIds.set([]);
+          return;
+        }
+
+        const ids = res.data.map(task => task.id);
+
+        this.dueTaskIds.set(ids);
+        this.dueNotice.set({
+          total: res.total,
+          overdueCount: res.overdueCount,
+          dueTodayCount: res.dueTodayCount,
+          titles: res.data.slice(0, 3).map(task => task.title),
+          dueIds: ids
+        });
+      },
+      error: () => {
+        this.dueNotice.set(null);
+        this.dueTaskIds.set([]);
+      }
+    });
+  }
+
+  dismissDueNotice(): void {
+    this.dueNotice.set(null);
+  }
+
+  viewDueTasks(): void {
+    const notice = this.dueNotice();
+
+    if (notice?.dueIds?.length) {
+      this.dueTaskIds.set(notice.dueIds);
+      this.dueOnlyFilter.set(true);
+    }
+
+    this.filterStatus.set('pending');
+    this.activeView.set('tasks');
+    this.dismissDueNotice();
+  }
+
+  clearDueFilter(): void {
+    this.dueOnlyFilter.set(false);
+  }
   // SWITCH AUTHENTICATION MODE
   switchAuthMode(mode: 'login' | 'register'): void {
     this.authMode.set(mode);
@@ -352,6 +561,7 @@ export class App implements OnInit, OnDestroy {
     const wasAdminView = this.activeView() === 'admin';
     this.authService.logout();
 
+    this.isAdminLogin.set(false);
     this.tasks.set([]);
     this.notifications.set([]);
     this.upcomingReminders.set([]);
@@ -360,18 +570,33 @@ export class App implements OnInit, OnDestroy {
     this.isVoiceAssistantOpen.set(false);
     this.activeView.set('dashboard');
 
+    this.dueOnlyFilter.set(false);
+    this.dueTaskIds.set([]);
+    this.dueNotice.set(null);
+
+    this.selectedTask.set(null);
+    this.isTaskDetailsOpen.set(false);
+    this.isModalOpen.set(false);
+    this.selectedDependsOn.set([]);
+    this.isUpdatingSubtask.set(false);
+
     this.adminOverview.set(null);
     this.adminUsers.set([]);
     this.adminTasks.set([]);
     this.adminError.set('');
     this.selectedAdminUserId.set(null);
 
+    this.aiBreakdown.set(null);
+    this.aiResultProvider.set(null);
+    this.aiError.set('');
+    this.isAiLoading.set(false);
+    this.selectedAiProvider.set('gemini');
+
     this.errorMessage.set('');
     this.authError.set('');
 
     this.loginEmail = '';
     this.loginPassword = '';
-
     this.registerName = '';
     this.registerEmail = '';
     this.registerPassword = '';
@@ -392,7 +617,8 @@ export class App implements OnInit, OnDestroy {
       status: 'pending',
       priority: 'medium',
       due_date: null,
-      user_id: undefined
+      user_id: undefined,
+      subtasks: []
     };
   }
 
@@ -416,6 +642,7 @@ export class App implements OnInit, OnDestroy {
   openTaskList(): void {
     this.activeView.set('tasks');
     this.filterStatus.set('all');
+    this.dueOnlyFilter.set(false);
   }
   // VIEW A SPECIFIC USER'S TASKS
   viewUserTasks(userId: string): void {
@@ -429,6 +656,10 @@ export class App implements OnInit, OnDestroy {
   // LOAD USER TASKS
 
   // LOAD PERSONAL TASKS
+  onSmartTasksChanged(): void {
+    this.loadTasks();
+    this.checkDueTasks();
+  }
   loadTasks(): void {
     this.isLoading.set(true);
     this.errorMessage.set('');
@@ -436,7 +667,14 @@ export class App implements OnInit, OnDestroy {
     this.taskService.getTasks('personal').subscribe({
       next: data => {
         this.tasks.set(data);
+
+        const selectedId = this.selectedTask()?.id;
+        if (selectedId) {
+          this.selectedTask.set(data.find(task => task.id === selectedId) ?? null);
+        }
+
         this.isLoading.set(false);
+        this.checkDueTasks();
       },
       error: error => {
         this.errorMessage.set(
@@ -563,7 +801,77 @@ export class App implements OnInit, OnDestroy {
     this.isModalOpen.set(true);
   }
 
-  // CREATE OR UPDATE TASK
+  setAiProvider(provider: AiProvider): void {
+  this.selectedAiProvider.set(provider);
+  this.aiBreakdown.set(null);
+  this.aiResultProvider.set(null);
+  this.aiError.set('');
+}
+
+// GENERATE AI TASK BREAKDOWN
+breakDownTaskWithAi(): void {
+  const title = this.taskForm.title.trim();
+
+  if(!title) {
+    this.aiError.set('Please enter a task title first.');
+    return;
+  }
+
+    // Capture the provider used for this particular request.
+    const provider = this.selectedAiProvider();
+
+  this.isAiLoading.set(true);
+  this.aiError.set('');
+  this.aiBreakdown.set(null);
+  this.aiResultProvider.set(null);
+
+  this.aiService.breakdownTask(
+    {
+      title,
+      description: this.taskForm.description?.trim() || ''
+    },
+    provider
+  ).subscribe({
+    next: result => {
+      this.aiBreakdown.set(result);
+
+      if (result.status === 'READY') {
+        const subtasks: TaskSubtask[] = result.subtasks.map(
+          (subtask, index) => ({
+            title: subtask.title,
+            description: subtask.description || null,
+            status: 'pending',
+            position: index,
+            estimated_minutes: subtask.estimatedMinutes,
+            completion_criteria: subtask.completionCriteria || null,
+            resources: subtask.resources ?? []
+          })
+        );
+
+        this.taskForm = {
+          ...this.taskForm,
+          subtasks
+        };
+
+        // Record the provider only for a successfully generated result.
+        this.aiResultProvider.set(provider);
+      }
+
+      this.isAiLoading.set(false);
+    },
+    error: error => {
+      this.isAiLoading.set(false);
+
+      this.aiError.set(
+        error.error?.message ||
+        'Unable to generate task breakdown. Please try again.'
+      );
+    }
+  });
+}
+
+
+// CREATE OR UPDATE TASK
   onSubmit(): void {
     if (!this.taskForm.title.trim()) {
       this.errorMessage.set('Please enter a task title.');
@@ -585,6 +893,8 @@ export class App implements OnInit, OnDestroy {
         ? new Date(this.taskModalReminder).toISOString()
         : null,
       created_via: this.taskModalCreatedVia,
+      subtasks: this.taskForm.subtasks ?? [],
+      depends_on: this.selectedDependsOn(),
       ...(this.authService.currentUser()?.role === 'admin'
         ? { user_id: this.taskForm.user_id || this.authService.currentUser()?.id }
         : {})
@@ -635,12 +945,158 @@ export class App implements OnInit, OnDestroy {
     }
   }
 
-  // EDIT TASK
+  openTaskDetails(task: Task): void {
+  this.selectedTask.set(task);
+  this.isTaskDetailsOpen.set(true);
+}
+
+
+
+
+// CLOSE TASK DETAILS
+closeTaskDetails(): void {
+  this.isTaskDetailsOpen.set(false);
+  this.selectedTask.set(null);
+}
+
+// EDIT TASK FROM DETAILS POPUP
+editTaskFromDetails(): void {
+  const task = this.selectedTask();
+
+  if(!task) {
+    return;
+  }
+
+    this.closeTaskDetails();
+  this.editTask(task);
+}
+
+
+// COUNT COMPLETED SUBTASKS
+getCompletedSubtaskCount(task: Task): number {
+  return (task.subtasks ?? []).filter(
+    subtask => subtask.status === 'completed'
+  ).length;
+}
+
+// CALCULATE SUBTASK PROGRESS
+getSubtaskProgress(task: Task): number {
+  const subtasks = task.subtasks ?? [];
+
+  if (subtasks.length === 0) return 0;
+
+  return Math.round(
+    (this.getCompletedSubtaskCount(task) / subtasks.length) * 100
+  );
+}
+
+  // UPDATE TASK IN ALL VISIBLE STATE
+  private updateTaskInView(updatedTask: Task): void {
+  this.tasks.update(tasks =>
+    tasks.map(item =>
+      item.id === updatedTask.id ? updatedTask : item
+    )
+  );
+
+  this.selectedTask.update(current =>
+    current?.id === updatedTask.id ? updatedTask : current
+  );
+}
+
+// TOGGLE SUBTASK STATUS
+// Updates the UI immediately and persists the change.
+toggleSubtask(task: Task, subtask: TaskSubtask): void {
+  if(!task.id || this.isUpdatingSubtask()) return;
+
+  const currentSubtasks = task.subtasks ?? [];
+
+  const subtaskIndex = currentSubtasks.findIndex(item =>
+    subtask.id
+      ? item.id === subtask.id
+      : item.position === subtask.position
+  );
+
+  if(subtaskIndex === -1) return;
+
+const previousTask: Task = {
+  ...task,
+  subtasks: currentSubtasks.map(item => ({ ...item }))
+};
+
+const updatedSubtasks = currentSubtasks.map((item, index) =>
+  index === subtaskIndex
+    ? {
+      ...item,
+      status: item.status === 'completed'
+        ? 'pending' as const
+        : 'completed' as const
+    }
+    : { ...item }
+);
+
+const allCompleted =
+  updatedSubtasks.length > 0 &&
+  updatedSubtasks.every(item => item.status === 'completed');
+
+const updatedStatus: TaskStatus =
+  allCompleted ? 'completed' : 'pending';
+
+const optimisticTask: Task = {
+  ...task,
+  subtasks: updatedSubtasks,
+  status: updatedStatus
+};
+
+// Update dashboard, task list and details immediately.
+this.updateTaskInView(optimisticTask);
+
+this.isUpdatingSubtask.set(true);
+this.errorMessage.set('');
+
+this.taskService.updateTask(task.id, {
+  subtasks: updatedSubtasks,
+  status: updatedStatus
+}).subscribe({
+  next: updatedTask => {
+    // Preserve locally updated subtasks if the API
+    // response does not include the subtasks property.
+    const savedTask: Task = {
+      ...optimisticTask,
+      ...updatedTask,
+      subtasks: updatedTask.subtasks ?? updatedSubtasks
+    };
+
+    this.updateTaskInView(savedTask);
+
+    this.isUpdatingSubtask.set(false);
+    this.checkDueTasks();
+  },
+  error: error => {
+    // Restore the previous state if saving fails.
+    this.updateTaskInView(previousTask);
+
+    this.isUpdatingSubtask.set(false);
+
+    this.errorMessage.set(
+      error.error?.message ||
+      'Unable to save subtask status. Please try again.'
+    );
+  }
+});
+  }
+
+// EDIT TASK
   editTask(task: Task): void {
-    this.editingTaskId.set(task.id ?? null);
+    this.isAiLoading.set(false);
+    this.aiError.set('');
+    this.aiBreakdown.set(null);
+    this.aiResultProvider.set(null);
+    this.selectedAiProvider.set('gemini');
+    this.selectedDependsOn.set((task.dependencies || []).map(dependency => dependency.id));    this.editingTaskId.set(task.id ?? null);
 
     this.taskForm = {
       ...task,
+      subtasks: (task.subtasks ?? []).map(subtask => ({ ...subtask, resources: subtask.resources ?? [] })),
       due_date: task.due_date
         ? task.due_date.slice(0, 10)
         : null
@@ -665,15 +1121,26 @@ export class App implements OnInit, OnDestroy {
     const updatedStatus: TaskStatus =
       task.status === 'pending' ? 'completed' : 'pending';
 
+    const previousTask: Task = { ...task };
+    const optimisticTask: Task = { ...task, status: updatedStatus };
+
+    this.updateTaskInView(optimisticTask);
+
     this.taskService.updateTask(task.id, {
       status: updatedStatus
     }).subscribe({
       next: updated => {
-        this.tasks.update(list =>
-          list.map(item => item.id === task.id ? updated : item)
-        );
+        const savedTask: Task = {
+          ...optimisticTask,
+          ...updated,
+          subtasks: updated.subtasks ?? optimisticTask.subtasks ?? []
+        };
+
+        this.updateTaskInView(savedTask);
+        this.checkDueTasks();
       },
       error: error => {
+        this.updateTaskInView(previousTask);
         this.errorMessage.set(
           error.error?.message || 'Unable to update task status.'
         );
@@ -688,6 +1155,7 @@ export class App implements OnInit, OnDestroy {
     this.taskService.deleteTask(id).subscribe({
       next: () => {
         this.loadTasks();
+        this.checkDueTasks();
 
         this.adminTasks.update(list =>
           list.filter(task => task.id !== id)
@@ -699,6 +1167,10 @@ export class App implements OnInit, OnDestroy {
 
         if (this.editingTaskId() === id) {
           this.closeModal();
+        }
+
+        if (this.selectedTask()?.id === id) {
+          this.closeTaskDetails();
         }
       },
       error: error => {
@@ -725,6 +1197,12 @@ export class App implements OnInit, OnDestroy {
     this.taskModalReminder = '';
     this.taskModalCreatedVia = 'manual';
     this.modalVoiceError.set('');
+    this.selectedDependsOn.set([]);
+    this.isAiLoading.set(false);
+    this.aiError.set('');
+    this.aiBreakdown.set(null);
+    this.aiResultProvider.set(null);
+    this.selectedAiProvider.set('gemini');
     this.errorMessage.set('');
   }
 
