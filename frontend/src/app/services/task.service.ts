@@ -1,9 +1,10 @@
-﻿import { Injectable } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 
 export type TaskStatus = 'pending' | 'completed';
 export type TaskPriority = 'low' | 'medium' | 'high';
+export type TaskCreatedVia = 'manual' | 'voice' | 'ai';
 
 export interface TaskDependencyRef {
   id: string;
@@ -40,6 +41,9 @@ export interface Task {
   status: TaskStatus;
   priority: TaskPriority;
   due_date: string | null;
+  reminder_at?: string | null;
+  reminder_sent_at?: string | null;
+  created_via?: TaskCreatedVia;
   subtasks?: TaskSubtask[];
   created_at?: string;
   updated_at?: string;

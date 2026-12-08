@@ -1,11 +1,12 @@
-﻿const dependencyRefSchema = {
+const dependencyRefSchema = {
   type: 'object',
   properties: {
     id: { type: 'string', format: 'uuid' },
     title: { type: 'string' },
     status: { type: 'string' },
     priority: { type: 'string' }
-  }
+  },
+  additionalProperties: true
 };
 
 const subtaskSchema = {
@@ -13,7 +14,7 @@ const subtaskSchema = {
   required: ['title'],
   properties: {
     id: { type: 'string', format: 'uuid' },
-    title: { type: 'string', minLength: 1, maxLength: 255 },
+    title: { type: 'string', minLength: 1, maxLength: 255, pattern: '\\S' },
     description: { type: ['string', 'null'], maxLength: 1000 },
     status: { type: 'string', enum: ['pending', 'completed'] },
     position: { type: 'integer', minimum: 0 },
@@ -36,31 +37,94 @@ const subtaskSchema = {
   additionalProperties: false
 };
 
+const taskProperties = {
+  title: { type: 'string', minLength: 1, maxLength: 255, pattern: '\\S' },
+  description: {
+    type: ['string', 'null'],
+    maxLength: 5000,
+    description: 'Optional detailed description of the task'
+  },
+  status: {
+    type: 'string',
+    enum: ['pending', 'completed']
+  },
+  priority: {
+    type: 'string',
+    enum: ['low', 'medium', 'high']
+  },
+  due_date: { type: ['string', 'null'], format: 'date-time' },
+  reminder_at: {
+    type: ['string', 'null'],
+    format: 'date-time',
+    description: 'Optional reminder timestamp in ISO 8601 format'
+  },
+  created_via: {
+    type: 'string',
+    enum: ['manual', 'voice', 'ai']
+  },
+  user_id: {
+    type: 'string',
+    format: 'uuid',
+    description: 'UUID of the task owner; administrators may assign tasks'
+  },
+  subtasks: {
+    type: 'array',
+    maxItems: 7,
+    items: subtaskSchema
+  },
+  depends_on: {
+    type: 'array',
+    items: { type: 'string', format: 'uuid' },
+    uniqueItems: true
+  }
+};
+
+const taskResponseSchema = {
+  type: 'object',
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    user_id: { type: 'string', format: 'uuid' },
+    title: { type: 'string' },
+    description: { type: ['string', 'null'] },
+    status: { type: 'string' },
+    priority: { type: 'string' },
+    due_date: { type: ['string', 'null'] },
+    reminder_at: { type: ['string', 'null'] },
+    reminder_sent_at: { type: ['string', 'null'] },
+    created_via: { type: 'string' },
+    created_at: { type: 'string' },
+    updated_at: { type: 'string' },
+    subtasks: {
+      type: 'array',
+      items: subtaskSchema
+    },
+    dependencies: {
+      type: 'array',
+      items: dependencyRefSchema
+    }
+  },
+  additionalProperties: true
+};
+
 export const createTaskSchema = {
   description: 'Create a new task',
   tags: ['Tasks'],
   body: {
     type: 'object',
     required: ['title'],
-    properties: {
-      title: { type: 'string', minLength: 1, maxLength: 255 },
-      description: { type: ['string', 'null'], maxLength: 2000 },
-      status: { type: 'string', enum: ['pending', 'completed'], default: 'pending' },
-      priority: { type: 'string', enum: ['low', 'medium', 'high'], default: 'medium' },
-      due_date: { type: ['string', 'null'], format: 'date-time' },
-      user_id: { type: 'string', format: 'uuid' },
-      depends_on: {
-        type: 'array',
-        items: { type: 'string', format: 'uuid' },
-        uniqueItems: true
-      },
-      subtasks: {
-        type: 'array',
-        maxItems: 7,
-        items: subtaskSchema
-      }
-    },
+    properties: taskProperties,
     additionalProperties: false
+  },
+  response: {
+    201: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean' },
+        message: { type: 'string' },
+        data: taskResponseSchema
+      },
+      additionalProperties: true
+    }
   }
 };
 
@@ -78,6 +142,21 @@ export const getTasksSchema = {
       offset: { type: 'integer', minimum: 0, default: 0 }
     },
     additionalProperties: false
+  },
+  response: {
+    200: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean' },
+        total: { type: 'integer' },
+        count: { type: 'integer' },
+        data: {
+          type: 'array',
+          items: taskResponseSchema
+        }
+      },
+      additionalProperties: true
+    }
   }
 };
 
@@ -91,6 +170,16 @@ export const getTaskByIdSchema = {
       id: { type: 'string', format: 'uuid' }
     },
     additionalProperties: false
+  },
+  response: {
+    200: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean' },
+        data: taskResponseSchema
+      },
+      additionalProperties: true
+    }
   }
 };
 
@@ -107,25 +196,20 @@ export const updateTaskSchema = {
   },
   body: {
     type: 'object',
-    properties: {
-      title: { type: 'string', minLength: 1, maxLength: 255 },
-      description: { type: ['string', 'null'], maxLength: 2000 },
-      status: { type: 'string', enum: ['pending', 'completed'] },
-      priority: { type: 'string', enum: ['low', 'medium', 'high'] },
-      due_date: { type: ['string', 'null'], format: 'date-time' },
-      user_id: { type: 'string', format: 'uuid' },
-      depends_on: {
-        type: 'array',
-        items: { type: 'string', format: 'uuid' },
-        uniqueItems: true
-      },
-      subtasks: {
-        type: 'array',
-        maxItems: 7,
-        items: subtaskSchema
-      }
-    },
+    minProperties: 1,
+    properties: taskProperties,
     additionalProperties: false
+  },
+  response: {
+    200: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean' },
+        message: { type: 'string' },
+        data: taskResponseSchema
+      },
+      additionalProperties: true
+    }
   }
 };
 

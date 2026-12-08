@@ -1,4 +1,4 @@
-﻿import db from '../database/knex.js';
+import db from '../database/knex.js';
 import {
   getBlockingDependencies,
   validateAndReplaceDependencies,
@@ -148,6 +148,8 @@ export async function createTask(request, reply) {
     status = 'pending',
     priority = 'medium',
     due_date = null,
+    reminder_at = null,
+    created_via = 'manual',
     user_id,
     subtasks = [],
     depends_on = []
@@ -156,14 +158,29 @@ export async function createTask(request, reply) {
   if (!title || typeof title !== 'string' || !title.trim()) {
     return reply.code(400).send({
       success: false,
+      statusCode: 400,
       message: 'Task title is required.'
     });
   }
 
-  const ownerId = currentUser.role === 'admin' && user_id ? user_id : currentUser.id;
-
   try {
     const createdTask = await db.transaction(async trx => {
+      let ownerId = currentUser.id;
+
+      if (currentUser.role === 'admin' && user_id !== undefined) {
+        const targetUser = await trx('users')
+          .where({ id: user_id, is_active: true })
+          .first();
+
+        if (!targetUser) {
+          const error = new Error('The selected user does not exist or is inactive.');
+          error.statusCode = 400;
+          throw error;
+        }
+
+        ownerId = targetUser.id;
+      }
+
       const [task] = await trx('tasks')
         .insert({
           user_id: ownerId,
@@ -171,7 +188,9 @@ export async function createTask(request, reply) {
           description,
           status,
           priority,
-          due_date
+          due_date,
+          reminder_at,
+          created_via
         })
         .returning('*');
 
@@ -207,7 +226,6 @@ export async function createTask(request, reply) {
     });
   }
 }
-
 /**
  * READ all tasks.
  * GET /api/tasks
@@ -239,6 +257,7 @@ export async function getTasks(request, reply) {
     return reply.code(200).send({
       success: true,
       total: hydrated.length,
+      count: hydrated.length,
       data: hydrated
     });
   } catch (error) {
@@ -376,6 +395,9 @@ export async function updateTask(request, reply) {
     status,
     priority,
     due_date,
+    reminder_at,
+    created_via,
+    user_id,
     subtasks,
     depends_on
   } = request.body || {};
@@ -397,7 +419,19 @@ export async function updateTask(request, reply) {
   if (priority !== undefined) updates.priority = priority;
   if (due_date !== undefined) updates.due_date = due_date;
 
-  if (Object.keys(updates).length === 0 && subtasks === undefined && depends_on === undefined) {
+  if (reminder_at !== undefined) {
+    updates.reminder_at = reminder_at;
+    updates.reminder_sent_at = null;
+  }
+
+  if (created_via !== undefined) updates.created_via = created_via;
+
+  if (
+    Object.keys(updates).length === 0 &&
+    subtasks === undefined &&
+    depends_on === undefined &&
+    !(currentUser.role === 'admin' && user_id !== undefined)
+  ) {
     return reply.code(400).send({
       success: false,
       message: 'At least one field is required to update.'
@@ -410,12 +444,32 @@ export async function updateTask(request, reply) {
         .where({ id })
         .first();
 
-      if (!existingTask || (existingTask.user_id !== currentUser.id && currentUser.role !== 'admin')) {
+      if (
+        !existingTask ||
+        (existingTask.user_id !== currentUser.id && currentUser.role !== 'admin')
+      ) {
         return null;
       }
 
+      let taskOwnerId = existingTask.user_id;
+
+      if (user_id !== undefined && currentUser.role === 'admin') {
+        const targetUser = await trx('users')
+          .where({ id: user_id, is_active: true })
+          .first();
+
+        if (!targetUser) {
+          const error = new Error('The selected user does not exist or is inactive.');
+          error.statusCode = 400;
+          throw error;
+        }
+
+        updates.user_id = targetUser.id;
+        taskOwnerId = targetUser.id;
+      }
+
       if (depends_on !== undefined) {
-        await validateAndReplaceDependencies(trx, existingTask.user_id, id, depends_on);
+        await validateAndReplaceDependencies(trx, taskOwnerId, id, depends_on);
       }
 
       if (status === 'completed') {
@@ -429,7 +483,7 @@ export async function updateTask(request, reply) {
         }
       }
 
-      if (Object.keys(updates).length) {
+      if (Object.keys(updates).length > 0) {
         const [updated] = await trx('tasks')
           .where({ id })
           .update({ ...updates, updated_at: trx.fn.now() })
@@ -449,7 +503,6 @@ export async function updateTask(request, reply) {
       }
 
       const savedSubtasks = await getSubtasks(id, trx);
-
       return { ...task, subtasks: savedSubtasks };
     });
 
@@ -486,7 +539,6 @@ export async function updateTask(request, reply) {
     });
   }
 }
-
 /**
  * REPLACE task dependencies.
  * PUT /api/tasks/:id/dependencies
@@ -559,11 +611,12 @@ export async function deleteTask(request, reply) {
   const { id } = request.params || {};
 
   try {
-    const deletedCount = await db('tasks')
+    const [deletedTask] = await db('tasks')
       .where({ id, user_id: currentUser.id })
-      .del();
+      .del()
+      .returning('*');
 
-    if (!deletedCount) {
+    if (!deletedTask) {
       return reply.code(404).send({
         success: false,
         message: 'Task not found.'
@@ -572,7 +625,8 @@ export async function deleteTask(request, reply) {
 
     return reply.code(200).send({
       success: true,
-      message: 'Task deleted successfully.'
+      message: 'Task deleted successfully.',
+      data: deletedTask
     });
   } catch (error) {
     console.error('deleteTask error:', error);

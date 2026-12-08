@@ -32,10 +32,13 @@ export class AuthService {
 
   constructor(private http: HttpClient) {}
 
-  login(email: string, password: string): Observable<AuthResponse> {
+  private authenticate(
+    endpoint: string,
+    payload: Record<string, string>
+  ): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(
-      `${this.apiUrl}/login`,
-      { email, password }
+      `${this.apiUrl}/${endpoint}`,
+      payload
     ).pipe(
       tap(response => {
         localStorage.setItem('authToken', response.token);
@@ -44,20 +47,20 @@ export class AuthService {
     );
   }
 
+  login(email: string, password: string): Observable<AuthResponse> {
+    return this.authenticate('login', { email, password });
+  }
+
+  adminLogin(email: string, password: string): Observable<AuthResponse> {
+    return this.authenticate('admin/login', { email, password });
+  }
+
   register(
     name: string,
     email: string,
     password: string
   ): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(
-      `${this.apiUrl}/register`,
-      { name, email, password }
-    ).pipe(
-      tap(response => {
-        localStorage.setItem('authToken', response.token);
-        this.currentUser.set(response.user);
-      })
-    );
+    return this.authenticate('register', { name, email, password });
   }
 
   getCurrentUser(): Observable<UserResponse> {

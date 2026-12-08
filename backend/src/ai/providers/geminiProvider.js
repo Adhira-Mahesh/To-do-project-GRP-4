@@ -58,4 +58,3 @@ export async function generateWithGemini({
     throw error;
   }
 }
-

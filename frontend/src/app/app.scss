@@ -906,6 +906,21 @@ main {
   text-decoration: underline;
 }
 
+.auth-admin-switch {
+  margin-top: 10px;
+}
+
+.auth-admin-switch a {
+  color: #4f46e5;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.auth-admin-switch a:hover {
+  color: #3730a3;
+  text-decoration: underline;
+}
+
 .auth-footer {
   padding-top: 19px;
   margin-top: 27px;
@@ -1682,6 +1697,16 @@ body::-webkit-scrollbar-thumb:hover {
   color: var(--text-muted);
 }
 
+.auth-switch button,
+.auth-admin-switch a {
+  color: #4f46e5;
+}
+
+:host(.dark-theme) .auth-switch button,
+:host(.dark-theme) .auth-admin-switch a {
+  color: #a5b4fc;
+}
+
 /* Theme transition */
 .stat-card,
 .dashboard-progress,
@@ -1777,7 +1802,7 @@ body::-webkit-scrollbar-thumb:hover {
   --text: #1a1a1a;
   --card-bg: #f5f5f5;
   --border: #dddddd;
-  --danger: #c62828; 
+  --danger: #c62828;
 }
 
 body.dark-mode {
@@ -1785,7 +1810,7 @@ body.dark-mode {
   --text: #f1f1f1;
   --card-bg: #1e1e1e;
   --border: #333333;
-  --danger: #ff6b6b; 
+  --danger: #ff6b6b;
 }
 
 body.dark app-ai-priority {
@@ -2177,4 +2202,3 @@ body.dark app-ai-priority div {
   padding: 8px 0;
   border-bottom: 1px solid #e5e7eb;
 }
-
