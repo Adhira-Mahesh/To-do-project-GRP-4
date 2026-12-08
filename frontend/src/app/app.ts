@@ -1,4 +1,4 @@
-
+import { AiAssistantComponent } from './components/ai-assistant/ai-assistant';
 import { Component, OnDestroy, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -42,7 +42,7 @@ import { VoiceAssistantComponent } from './voice-assistant/voice-assistant';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, VoiceAssistantComponent, AiPriorityComponent, SmartTaskBar],
+  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, VoiceAssistantComponent, AiPriorityComponent, SmartTaskBar, AiAssistantComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
     host: {
@@ -66,11 +66,10 @@ export class App implements OnInit, OnDestroy {
   authError = signal('');
 
   // APPLICATION NAVIGATION
-  activeView = signal<'dashboard' | 'tasks' | 'admin'>('dashboard');
+  activeView = signal<'dashboard' | 'tasks' | 'admin' | 'ai'>('dashboard');
   isAdminLoginRoute = signal(false);
   isAdminLogin = signal(false);
   private routerSub?: Subscription;
-
   // TASK DATA AND UI STATE
   tasks = signal<Task[]>([]);
   isDarkMode = signal<boolean>(false);
@@ -623,7 +622,7 @@ export class App implements OnInit, OnDestroy {
   }
 
   // NAVIGATION
-  switchView(view: 'dashboard' | 'tasks' | 'admin'): void {
+  switchView(view: 'dashboard' | 'tasks' | 'admin' | 'ai'): void {
     if (
       view === 'admin' &&
       this.authService.currentUser()?.role !== 'admin'
@@ -688,7 +687,8 @@ export class App implements OnInit, OnDestroy {
 
   // LOAD ADMIN DASHBOARD
   loadAdminDashboard(): void {
-    if (this.authService.currentUser()?.role !== 'admin') {
+    if (this.authService.currentUser()?.role !== 'admin'
+    ) {
       this.activeView.set('dashboard');
       return;
     }

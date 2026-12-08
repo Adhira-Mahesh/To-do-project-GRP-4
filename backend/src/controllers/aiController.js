@@ -1,6 +1,7 @@
 
 import { generateTaskBreakdown } from '../ai/taskBreakdownService.js';
 import { extractSmartTasks } from '../ai/smartTaskService.js';
+import { generateAiResponse } from '../services/aiService.js';
 
 export async function breakdownTask(request, reply) {
   try {
@@ -123,4 +124,27 @@ export async function smartCreateTasks(request, reply) {
       message: 'Unable to parse smart task prompt. Please try again.'
     });
   }
+}
+
+/**
+ * Creates the POST /api/ai/generate route handler.
+ *
+ * @param {Function} [generateFn] - Injectable AI generation function for testing
+ */
+export function createGenerateAiHandler(generateFn = generateAiResponse) {
+  return async function generateAi(request, reply) {
+    const { prompt, provider } = request.body || {};
+    const trimmedPrompt = typeof prompt === 'string' ? prompt.trim() : '';
+
+    if (!trimmedPrompt) {
+      return reply.code(400).send({
+        statusCode: 400,
+        error: 'Bad Request',
+        message: 'Prompt cannot be empty.'
+      });
+    }
+
+    const result = await generateFn(trimmedPrompt, provider);
+    return reply.code(200).send(result);
+  };
 }

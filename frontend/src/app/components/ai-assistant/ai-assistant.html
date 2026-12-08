@@ -1,0 +1,123 @@
+<section class="ai-workspace">
+  <section class="page-heading">
+    <div>
+      <h1>AI Provider Comparison</h1>
+      <p>Switch between Google Gemini and Groq to compare response quality and speed side-by-side.</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-secondary"
+      *ngIf="responses().gemini || responses().groq"
+      (click)="clearComparison()"
+      [disabled]="isLoading()">
+      Clear Responses
+    </button>
+  </section>
+
+  <!-- PROMPT & PROVIDER CONTROLS -->
+  <section class="ai-controls-card">
+    <form (ngSubmit)="generate()">
+      <div class="form-group">
+        <span class="form-label" id="ai-provider-label">AI Provider</span>
+        <div class="provider-selector" role="radiogroup" aria-labelledby="ai-provider-label">
+          <label
+            *ngFor="let provider of providers"
+            class="provider-option"
+            [class.is-selected]="selectedProvider() === provider.id">
+            <input
+              type="radio"
+              name="aiProvider"
+              [value]="provider.id"
+              [checked]="selectedProvider() === provider.id"
+              (change)="selectProvider(provider.id)"
+              [disabled]="isLoading()">
+            <div class="provider-option-body">
+              <strong>{{ provider.label }}</strong>
+              <span>{{ provider.subtitle }}</span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="ai-prompt-input">Prompt</label>
+        <textarea
+          id="ai-prompt-input"
+          class="form-textarea ai-prompt-textarea"
+          name="prompt"
+          rows="4"
+          maxlength="10000"
+          [(ngModel)]="prompt"
+          placeholder="Ask for a task breakdown, priority plan, or draft checklist..."
+          [disabled]="isLoading()"
+          required></textarea>
+      </div>
+
+      <div class="error-message ai-error-banner" role="alert" *ngIf="errorMessage()">
+        {{ errorMessage() }}
+      </div>
+
+      <div class="ai-form-actions">
+        <span class="ai-active-hint">
+          Target provider:
+          <strong>{{ getProviderLabel(selectedProvider()) }}</strong>
+        </span>
+
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="!prompt.trim() || isLoading()">
+          {{ isLoading()
+            ? ('Generating with ' + getProviderLabel(activeRequestProvider()) + '...')
+            : 'Generate' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- SIDE-BY-SIDE COMPARISON PANELS -->
+  <section class="ai-comparison-grid" aria-label="AI provider responses">
+    <article
+      *ngFor="let provider of providers"
+      class="ai-output-card"
+      [class.is-active-provider]="selectedProvider() === provider.id">
+
+      <header class="ai-output-header">
+        <div>
+          <h2>{{ provider.label }}</h2>
+          <p class="ai-output-subtitle">{{ provider.subtitle }}</p>
+        </div>
+
+        <span
+          *ngIf="responses()[provider.id] as res"
+          class="latency-badge"
+          [attr.aria-label]="'Generated in ' + res.responseTime.toFixed(2) + ' seconds'">
+          ⚡ Generated in {{ res.responseTime.toFixed(2) }}s
+        </span>
+      </header>
+
+      <div class="ai-output-body">
+        <div
+          *ngIf="isLoading() && activeRequestProvider() === provider.id"
+          class="ai-loading-state"
+          role="status"
+          aria-live="polite">
+          <span class="ai-spinner" aria-hidden="true"></span>
+          <span>Waiting for {{ provider.label }}...</span>
+        </div>
+
+        <div
+          *ngIf="!(isLoading() && activeRequestProvider() === provider.id) && responses()[provider.id] as res"
+          class="ai-response-text markdown-body"
+          [innerHTML]="renderMarkdown(res.text)"></div>
+
+        <div
+          *ngIf="!(isLoading() && activeRequestProvider() === provider.id) && !responses()[provider.id]"
+          class="ai-empty-state">
+          Select <strong>{{ provider.label }}</strong> and click <strong>Generate</strong> to view and compare its response here.
+        </div>
+      </div>
+    </article>
+  </section>
+</section>

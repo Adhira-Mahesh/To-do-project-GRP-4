@@ -135,6 +135,10 @@
         My Tasks
       </button>
 
+      <button type="button" class="nav-link" [class.active]="activeView() === 'ai'" (click)="switchView('ai')">
+        AI Compare
+      </button>
+
       <button *ngIf="authService.currentUser()?.role === 'admin'" type="button" class="nav-link"
         [class.active]="activeView() === 'admin'" (click)="switchView('admin')">
         Admin Dashboard
@@ -840,6 +844,11 @@
       <br>
       <app-ai-priority></app-ai-priority>
     </section>
+  </main>
+
+  <!-- AI PROVIDER COMPARISON VIEW -->
+  <main *ngIf="activeView() === 'ai'">
+    <app-ai-assistant></app-ai-assistant>
   </main>
 
   <!-- TASK DETAILS MODAL -->
