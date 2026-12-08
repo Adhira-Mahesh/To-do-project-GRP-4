@@ -101,7 +101,13 @@ const taskResponseSchema = {
     dependencies: {
       type: 'array',
       items: dependencyRefSchema
-    }
+    },
+    dependents: {
+      type: 'array',
+      items: dependencyRefSchema
+    },
+    is_blocked: { type: 'boolean' },
+    isBlocked: { type: 'boolean' }
   },
   additionalProperties: true
 };
@@ -198,6 +204,91 @@ export const updateTaskSchema = {
     type: 'object',
     minProperties: 1,
     properties: taskProperties,
+    additionalProperties: false
+  },
+  response: {
+    200: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean' },
+        message: { type: 'string' },
+        data: taskResponseSchema
+      },
+      additionalProperties: true
+    }
+  }
+};
+
+export const addDependencySchema = {
+  description: 'Add a prerequisite task dependency to a task',
+  tags: ['Tasks'],
+  params: {
+    type: 'object',
+    required: ['id'],
+    properties: {
+      id: { type: 'string', format: 'uuid' }
+    },
+    additionalProperties: false
+  },
+  body: {
+    type: 'object',
+    anyOf: [
+      {
+        required: ['dependsOnTaskId'],
+        properties: {
+          dependsOnTaskId: { type: 'string', format: 'uuid' }
+        },
+        additionalProperties: false
+      },
+      {
+        required: ['dependsOnTaskIds'],
+        properties: {
+          dependsOnTaskIds: {
+            type: 'array',
+            minItems: 1,
+            items: { type: 'string', format: 'uuid' },
+            uniqueItems: true
+          }
+        },
+        additionalProperties: false
+      },
+      {
+        required: ['depends_on'],
+        properties: {
+          depends_on: {
+            type: 'array',
+            minItems: 1,
+            items: { type: 'string', format: 'uuid' },
+            uniqueItems: true
+          }
+        },
+        additionalProperties: false
+      }
+    ]
+  },
+  response: {
+    201: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean' },
+        message: { type: 'string' },
+        data: taskResponseSchema
+      },
+      additionalProperties: true
+    }
+  }
+};
+
+export const removeDependencySchema = {
+  description: 'Remove a prerequisite task dependency from a task',
+  tags: ['Tasks'],
+  params: {
+    type: 'object',
+    required: ['id', 'dependsOnId'],
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      dependsOnId: { type: 'string', format: 'uuid' }
+    },
     additionalProperties: false
   },
   response: {

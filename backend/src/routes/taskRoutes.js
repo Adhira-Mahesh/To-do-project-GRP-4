@@ -1,8 +1,10 @@
-﻿import {
+import {
   createTask,
   getTasks,
   getTaskById,
   updateTask,
+  addTaskDependency,
+  removeTaskDependency,
   updateTaskDependencies,
   deleteTask,
   getDueTasks
@@ -13,6 +15,8 @@ import {
   getTasksSchema,
   getTaskByIdSchema,
   updateTaskSchema,
+  addDependencySchema,
+  removeDependencySchema,
   updateDependenciesSchema,
   deleteTaskSchema
 } from '../schemas/taskSchemas.js';
@@ -25,6 +29,8 @@ export default async function taskRoutes(fastify, options) {
   fastify.get('/due', getDueTasks);
   fastify.get('/:id', { schema: getTaskByIdSchema }, getTaskById);
   fastify.put('/:id', { schema: updateTaskSchema }, updateTask);
+  fastify.post('/:id/dependencies', { schema: addDependencySchema }, addTaskDependency);
+  fastify.delete('/:id/dependencies/:dependsOnId', { schema: removeDependencySchema }, removeTaskDependency);
   fastify.put('/:id/dependencies', { schema: updateDependenciesSchema }, updateTaskDependencies);
   fastify.delete('/:id', { schema: deleteTaskSchema }, deleteTask);
 }

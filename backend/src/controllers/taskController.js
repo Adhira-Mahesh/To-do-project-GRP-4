@@ -1,6 +1,7 @@
 import db from '../database/knex.js';
 import {
-  getBlockingDependencies,
+  addTaskDependencyRelation,
+  removeTaskDependencyRelation,
   validateAndReplaceDependencies,
   assertCanCompleteTask,
   hydrateTasksWithDependencies
@@ -222,6 +223,7 @@ export async function createTask(request, reply) {
     return reply.code(error.statusCode || 500).send({
       success: false,
       message: error.statusCode ? error.message : 'Failed to create task.',
+      ...(error.blockedBy ? { blocked_by: error.blockedBy } : {}),
       error: error.message
     });
   }
@@ -299,8 +301,9 @@ export async function getDueTasks(request, reply) {
       .orderBy('due_date', 'asc');
 
     const tasksWithSubtasks = await attachSubtasks(tasks);
+    const hydratedTasks = await hydrateTasksWithDependencies(tasksWithSubtasks);
 
-    const normalizedTasks = tasksWithSubtasks.map(task => ({
+    const normalizedTasks = hydratedTasks.map(task => ({
       ...task,
       is_overdue: Boolean(task.is_overdue)
     }));
@@ -473,14 +476,7 @@ export async function updateTask(request, reply) {
       }
 
       if (status === 'completed') {
-        const blockers = await getBlockingDependencies(id, trx);
-
-        if (blockers.length > 0) {
-          return {
-            dependencyBlocked: true,
-            blockedBy: blockers
-          };
-        }
+        await assertCanCompleteTask(trx, id);
       }
 
       if (Object.keys(updates).length > 0) {
@@ -506,14 +502,6 @@ export async function updateTask(request, reply) {
       return { ...task, subtasks: savedSubtasks };
     });
 
-    if (updatedTask?.dependencyBlocked) {
-      return reply.code(409).send({
-        success: false,
-        message: 'This task cannot be completed because prerequisite tasks are still pending.',
-        blocked_by: updatedTask.blockedBy
-      });
-    }
-
     if (!updatedTask) {
       return reply.code(404).send({
         success: false,
@@ -535,6 +523,7 @@ export async function updateTask(request, reply) {
     return reply.code(error.statusCode || 500).send({
       success: false,
       message: error.statusCode ? error.message : 'Failed to update task.',
+      ...(error.blockedBy ? { blocked_by: error.blockedBy } : {}),
       error: error.message
     });
   }
@@ -589,6 +578,116 @@ export async function updateTaskDependencies(request, reply) {
     return reply.code(error.statusCode || 500).send({
       success: false,
       message: error.statusCode ? error.message : 'Failed to update task dependencies.',
+      ...(error.blockedBy ? { blocked_by: error.blockedBy } : {}),
+      error: error.message
+    });
+  }
+}
+
+/**
+ * ADD one or more dependencies to a task.
+ * POST /api/tasks/:id/dependencies
+ */
+export async function addTaskDependency(request, reply) {
+  const currentUser = await getAuthenticatedUser(request);
+
+  if (!currentUser) {
+    return reply.code(401).send({
+      success: false,
+      message: 'User account not found or inactive.'
+    });
+  }
+
+  const { id } = request.params || {};
+  const {
+    dependsOnTaskId,
+    dependsOnTaskIds,
+    depends_on
+  } = request.body || {};
+
+  const isSingle = typeof dependsOnTaskId === 'string';
+  const candidateIds = isSingle
+    ? [dependsOnTaskId]
+    : Array.isArray(dependsOnTaskIds)
+      ? dependsOnTaskIds
+      : Array.isArray(depends_on)
+        ? depends_on
+        : [];
+
+  try {
+    const hydrated = await db.transaction(async trx => {
+      await addTaskDependencyRelation(trx, currentUser.id, id, candidateIds, {
+        rejectDuplicate: isSingle
+      });
+
+      const task = await trx('tasks')
+        .select('*')
+        .where({ id, user_id: currentUser.id })
+        .first();
+
+      const subtasks = await getSubtasks(id, trx);
+      const [enriched] = await hydrateTasksWithDependencies([{ ...task, subtasks }], trx);
+      return enriched;
+    });
+
+    return reply.code(201).send({
+      success: true,
+      message: 'Dependency added successfully.',
+      data: hydrated
+    });
+  } catch (error) {
+    request.log?.error(error);
+
+    return reply.code(error.statusCode || 500).send({
+      success: false,
+      message: error.statusCode ? error.message : 'Failed to add task dependency.',
+      ...(error.blockedBy ? { blocked_by: error.blockedBy } : {}),
+      error: error.message
+    });
+  }
+}
+
+/**
+ * REMOVE a dependency from a task.
+ * DELETE /api/tasks/:id/dependencies/:dependsOnId
+ */
+export async function removeTaskDependency(request, reply) {
+  const currentUser = await getAuthenticatedUser(request);
+
+  if (!currentUser) {
+    return reply.code(401).send({
+      success: false,
+      message: 'User account not found or inactive.'
+    });
+  }
+
+  const { id, dependsOnId } = request.params || {};
+
+  try {
+    const hydrated = await db.transaction(async trx => {
+      await removeTaskDependencyRelation(trx, currentUser.id, id, dependsOnId);
+
+      const task = await trx('tasks')
+        .select('*')
+        .where({ id, user_id: currentUser.id })
+        .first();
+
+      const subtasks = await getSubtasks(id, trx);
+      const [enriched] = await hydrateTasksWithDependencies([{ ...task, subtasks }], trx);
+      return enriched;
+    });
+
+    return reply.code(200).send({
+      success: true,
+      message: 'Dependency removed successfully.',
+      data: hydrated
+    });
+  } catch (error) {
+    request.log?.error(error);
+
+    return reply.code(error.statusCode || 500).send({
+      success: false,
+      message: error.statusCode ? error.message : 'Failed to remove task dependency.',
       error: error.message
     });
   }

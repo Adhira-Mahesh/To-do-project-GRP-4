@@ -42,6 +42,21 @@ export async function ensureVoiceAndReminderSchema() {
       ON notifications (user_id, is_read);
     `);
 
+    await db.raw(`
+      CREATE TABLE IF NOT EXISTS task_dependencies (
+        task_id UUID NOT NULL REFERENCES tasks(id) ON DELETE CASCADE ON UPDATE CASCADE,
+        depends_on_task_id UUID NOT NULL REFERENCES tasks(id) ON DELETE CASCADE ON UPDATE CASCADE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (task_id, depends_on_task_id),
+        CONSTRAINT task_dependencies_no_self_reference CHECK (task_id <> depends_on_task_id)
+      );
+    `);
+
+    await db.raw(`
+      CREATE INDEX IF NOT EXISTS task_dependencies_depends_on_idx
+      ON task_dependencies (depends_on_task_id);
+    `);
+
     ensured = true;
     return true;
   })().catch((error) => {
